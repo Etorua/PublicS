@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">PublicStore</string>
+    <string name="title_activity_main">PublicStore</string>
+    <string name="package_name">mx.publicstore.app</string>
+    <string name="custom_url_scheme">mx.publicstore.app</string>
+</resources>

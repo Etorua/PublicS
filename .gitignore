@@ -1,0 +1,52 @@
+# Dependencias y compilaciones
+node_modules/
+backend/dist/
+frontend/dist/
+frontend/.angular/
+frontend/out-tsc/
+*.tsbuildinfo
+
+# Variables de entorno y secretos (NUNCA subir a GitHub)
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+
+# Archivos subidos por usuarios en pruebas locales
+backend/uploads/listings/*
+backend/uploads/chat/*
+backend/uploads/avatars/*
+!backend/uploads/listings/.gitkeep
+!backend/uploads/chat/.gitkeep
+!backend/uploads/avatars/.gitkeep
+
+# Android Studio / Gradle / Capacitor generados
+frontend/android/.gradle/
+frontend/android/.idea/
+frontend/android/build/
+frontend/android/app/build/
+frontend/android/app/src/main/assets/public/
+frontend/android/local.properties
+frontend/android/captures/
+frontend/android/capacitor-cordova-android-plugins/
+
+# iOS / Xcode / CocoaPods generados
+frontend/ios/App/Pods/
+frontend/ios/App/build/
+frontend/ios/App/App/public/
+frontend/ios/DerivedData/
+
+# IDEs, logs y sistema operativo
+.idea/
+.vscode/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

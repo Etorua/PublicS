@@ -1,0 +1,375 @@
+/* ============================================================================
+   PublicStore - Identidad Visual Propia (Teal Esmeralda + Slate Moderno)
+   ============================================================================ */
+
+:root {
+  --fb-bg: #f4f6f8;
+  --fb-surface: #ffffff;
+  --fb-surface-hover: #f1f5f9;
+  --fb-surface-alt: #e8edf2;
+  --fb-border: #e2e8f0;
+  --fb-divider: #cbd5e1;
+  --fb-text: #0f172a;
+  --fb-text-secondary: #475569;
+  --fb-text-muted: #64748b;
+  --fb-blue: #0d9488;
+  --fb-blue-hover: #0f766e;
+  --fb-blue-soft: #e6f7f5;
+  --fb-green: #16a34a;
+  --fb-green-soft: #dcfce7;
+  --fb-red: #e11d48;
+  --fb-red-soft: #ffe4e6;
+  --fb-amber: #d97706;
+  --fb-amber-soft: #fef3c7;
+  --fb-purple: #6366f1;
+  --fb-purple-soft: #eef2ff;
+  --fb-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --fb-shadow-md: 0 4px 14px rgba(15, 23, 42, 0.1);
+  --fb-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.2);
+  --fb-radius: 12px;
+  --fb-radius-lg: 16px;
+  --topbar-height: 58px;
+  --sidebar-width: 340px;
+}
+
+html.dark-theme,
+body.dark-theme {
+  color-scheme: dark;
+  --fb-bg: #0f172a;
+  --fb-surface: #1e293b;
+  --fb-surface-hover: #334155;
+  --fb-surface-alt: #334155;
+  --fb-border: #334155;
+  --fb-divider: #475569;
+  --fb-text: #f1f5f9;
+  --fb-text-secondary: #94a3b8;
+  --fb-text-muted: #64748b;
+  --fb-blue: #14b8a6;
+  --fb-blue-hover: #0d9488;
+  --fb-blue-soft: rgba(20, 184, 166, 0.16);
+  --fb-green-soft: rgba(22, 163, 74, 0.2);
+  --fb-red-soft: rgba(225, 29, 72, 0.2);
+  --fb-amber-soft: rgba(217, 119, 6, 0.2);
+  --fb-purple-soft: rgba(99, 102, 241, 0.22);
+}
+
+/* Evita líneas finas entre tiles en Leaflet y estiliza controles modernos PublicStore */
+.leaflet-container {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  background: var(--fb-bg);
+}
+.leaflet-container img.leaflet-tile {
+  max-width: none !important;
+  max-height: none !important;
+  outline: 1px solid transparent;
+}
+.leaflet-control-zoom {
+  border: 1px solid var(--fb-border) !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12) !important;
+  margin: 12px !important;
+}
+.leaflet-control-zoom a {
+  width: 32px !important;
+  height: 32px !important;
+  line-height: 30px !important;
+  background: var(--fb-surface) !important;
+  color: var(--fb-text) !important;
+  border-bottom: 1px solid var(--fb-border) !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+}
+.leaflet-control-zoom a:last-child {
+  border-bottom: none !important;
+}
+.leaflet-control-zoom a:hover {
+  background: var(--fb-blue-soft) !important;
+  color: var(--fb-blue) !important;
+}
+.leaflet-control-attribution {
+  font-size: 10px !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(4px);
+  color: #64748b !important;
+  padding: 1px 6px !important;
+  border-top-left-radius: 6px;
+}
+body.dark-theme .leaflet-control-attribution {
+  background: rgba(15, 23, 42, 0.78) !important;
+  color: #94a3b8 !important;
+}
+
+/* Pin calibrado PublicStore en mapas */
+.ps-map-pin-wrap {
+  background: transparent;
+  border: none;
+}
+.ps-map-pin {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ps-map-pin-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(13, 148, 136, 0.3);
+  animation: psPinPulse 2.2s ease-out infinite;
+}
+.ps-map-pin-core {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #0d9488;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.35);
+}
+.ps-approx-badge {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #101b2d;
+  color: #14b8a6;
+  border: 2.5px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.32);
+}
+@keyframes psPinPulse {
+  0% { transform: scale(0.75); opacity: 0.9; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  height: auto;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background: var(--fb-bg);
+  color: var(--fb-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button, input, textarea, select {
+  font-family: inherit;
+}
+
+.ms-icon {
+  font-family: 'Material Symbols Outlined';
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  font-weight: normal;
+  font-style: normal;
+  font-size: 21px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  flex-shrink: 0;
+
+  &.ms-filled {
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
+}
+
+/* Botones PublicStore */
+.fb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.08s ease, opacity 0.15s ease;
+  white-space: nowrap;
+
+  &:active {
+    transform: scale(0.985);
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.fb-btn-primary {
+  background: var(--fb-blue);
+  color: #ffffff;
+  &:hover:not(:disabled) {
+    background: var(--fb-blue-hover);
+  }
+}
+
+.fb-btn-soft {
+  background: var(--fb-blue-soft);
+  color: var(--fb-blue);
+  &:hover:not(:disabled) {
+    filter: brightness(0.95);
+  }
+}
+
+.fb-btn-secondary {
+  background: var(--fb-surface-alt);
+  color: var(--fb-text);
+  &:hover:not(:disabled) {
+    filter: brightness(0.94);
+  }
+}
+
+.fb-btn-danger {
+  background: var(--fb-red-soft);
+  color: var(--fb-red);
+  &:hover:not(:disabled) {
+    filter: brightness(0.95);
+  }
+}
+
+.fb-btn-boost {
+  background: linear-gradient(135deg, #0d9488 0%, #4f46e5 100%);
+  color: #ffffff;
+  &:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+}
+
+.fb-btn-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--fb-border);
+  background: var(--fb-surface);
+  color: var(--fb-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  &:hover {
+    background: var(--fb-blue-soft);
+    border-color: rgba(13, 148, 136, 0.35);
+    color: var(--fb-blue);
+  }
+}
+
+/* Inputs PublicStore */
+.fb-input, .fb-select, .fb-textarea {
+  width: 100%;
+  border: 1px solid var(--fb-border);
+  border-radius: 8px;
+  background: var(--fb-surface);
+  color: var(--fb-text);
+  padding: 10px 12px;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:focus {
+    border-color: var(--fb-blue);
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.18);
+  }
+}
+
+.fb-textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
+.fb-card {
+  background: var(--fb-surface);
+  border-radius: var(--fb-radius);
+  box-shadow: var(--fb-shadow-sm);
+  border: 1px solid var(--fb-border);
+}
+
+/* Badges */
+.fb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.fb-badge-boost {
+  background: linear-gradient(135deg, #0d9488, #4f46e5);
+  color: #fff;
+}
+.fb-badge-active {
+  background: var(--fb-green-soft);
+  color: var(--fb-green);
+}
+.fb-badge-pending {
+  background: var(--fb-amber-soft);
+  color: #b45309;
+}
+.fb-badge-sold {
+  background: var(--fb-red-soft);
+  color: var(--fb-red);
+}
+.fb-badge-paused {
+  background: var(--fb-surface-alt);
+  color: var(--fb-text-secondary);
+}
+
+/* Modales */
+.fb-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(2px);
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.fb-modal {
+  background: var(--fb-surface);
+  color: var(--fb-text);
+  border-radius: var(--fb-radius-lg);
+  box-shadow: var(--fb-shadow-lg);
+  max-height: 92vh;
+  overflow-y: auto;
+  width: 100%;
+  max-width: 560px;
+}
+
+/* Scrollbar sutil */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(138, 141, 145, 0.35);
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(138, 141, 145, 0.6);
+}

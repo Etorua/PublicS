@@ -1,0 +1,330 @@
+import { Injectable, computed, signal } from '@angular/core';
+import { Category, Listing, NotificationItem } from './models';
+import { environment } from '../../environments/environment';
+
+export interface ToastMessage {
+  id: number;
+  text: string;
+  type: 'info' | 'success' | 'error';
+}
+
+interface StoredLocation {
+  city: string;
+  neighborhood?: string;
+  lat: number;
+  lng: number;
+  radiusKm: number;
+  source: 'default' | 'gps' | 'manual';
+}
+
+const LOCATION_STORAGE_KEY = 'publicstore_location_v1';
+const PROMPT_DISMISSED_KEY = 'publicstore_loc_prompt_dismissed';
+const ASKED_ONCE_KEY = 'publicstore_loc_asked_once';
+
+@Injectable({ providedIn: 'root' })
+export class MarketplaceStateService {
+  // Filtros globales del feed
+  searchQuery = signal<string>('');
+  selectedCategory = signal<string>('all');
+  minPrice = signal<string>('');
+  maxPrice = signal<string>('');
+  condition = signal<string>('all');
+  sortBy = signal<string>('recommended');
+
+  // Ubicación y radio de alcance (con persistencia)
+  city = signal<string>('Ciudad de México');
+  neighborhood = signal<string>('');
+  lat = signal<number>(19.4326);
+  lng = signal<number>(-99.1332);
+  radiusKm = signal<number>(0); // 0 = Todo el país / Sin límite
+  locationSource = signal<'default' | 'gps' | 'manual'>('default');
+  locatingGps = signal<boolean>(false);
+  locationPromptDismissed = signal<boolean>(
+    localStorage.getItem(PROMPT_DISMISSED_KEY) === 'true'
+  );
+
+  // Catálogos y contadores
+  categories = signal<Category[]>([]);
+  unreadMessagesCount = signal<number>(0);
+  notifications = signal<NotificationItem[]>([]);
+  unreadNotificationsCount = signal<number>(0);
+
+  // Señales de sincronización en vivo (Web <-> Móvil)
+  feedRefreshTick = signal<number>(0);
+  userDataRefreshTick = signal<number>(0);
+
+  bumpFeedRefresh() {
+    this.feedRefreshTick.update((n) => n + 1);
+  }
+
+  bumpUserDataRefresh() {
+    this.userDataRefreshTick.update((n) => n + 1);
+  }
+
+  // Modales globales
+  boostTargetListing = signal<Listing | null>(null);
+  locationModalOpen = signal<boolean>(false);
+  legalModalOpen = signal<boolean>(false);
+  filtersModalOpen = signal<boolean>(false);
+
+  activeFiltersCount = computed(() => {
+    let count = 0;
+    if (this.selectedCategory() !== 'all') count++;
+    if (this.minPrice()) count++;
+    if (this.maxPrice()) count++;
+    if (this.condition() !== 'all') count++;
+    if (this.sortBy() !== 'recommended') count++;
+    return count;
+  });
+
+  // Tema oscuro
+  darkMode = signal<boolean>(localStorage.getItem('publicstore_dark') === 'true');
+
+  // Toasts
+  toasts = signal<ToastMessage[]>([]);
+  private toastId = 1;
+
+  constructor() {
+    this.applyTheme();
+    this.loadStoredLocation();
+  }
+
+  private loadStoredLocation() {
+    try {
+      const raw = localStorage.getItem(LOCATION_STORAGE_KEY);
+      if (!raw) return;
+      const parsed: StoredLocation = JSON.parse(raw);
+      if (parsed.city && Number.isFinite(parsed.lat) && Number.isFinite(parsed.lng)) {
+        this.city.set(parsed.city);
+        this.neighborhood.set(parsed.neighborhood || '');
+        this.lat.set(parsed.lat);
+        this.lng.set(parsed.lng);
+        this.radiusKm.set(Number(parsed.radiusKm) || 0);
+        this.locationSource.set(parsed.source || 'manual');
+      }
+    } catch {
+      // Ignorar storage corrupto
+    }
+  }
+
+  setLocation(
+    city: string,
+    lat: number,
+    lng: number,
+    radiusKm: number,
+    source: 'default' | 'gps' | 'manual' = 'manual',
+    neighborhood = ''
+  ) {
+    this.city.set(city);
+    this.neighborhood.set(neighborhood);
+    this.lat.set(lat);
+    this.lng.set(lng);
+    this.radiusKm.set(radiusKm);
+    this.locationSource.set(source);
+    const payload: StoredLocation = { city, neighborhood, lat, lng, radiusKm, source };
+    localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(payload));
+  }
+
+  dismissLocationPrompt() {
+    this.locationPromptDismissed.set(true);
+    localStorage.setItem(PROMPT_DISMISSED_KEY, 'true');
+  }
+
+  private apiUrl(path: string): string {
+    const base = (environment.apiBaseUrl || '').replace(/\/$/, '');
+    return base ? `${base}${path}` : path;
+  }
+
+  async reverseGeocode(lat: number, lng: number): Promise<{ city: string; neighborhood: string }> {
+    try {
+      const resp = await fetch(this.apiUrl(`/api/auth/reverse-geocode?lat=${lat}&lng=${lng}`));
+      if (!resp.ok) throw new Error('reverse_failed');
+      const data = await resp.json();
+      return {
+        city: data.city || 'Mi ubicación',
+        neighborhood: data.neighborhood || '',
+      };
+    } catch {
+      return { city: 'Mi ubicación actual', neighborhood: '' };
+    }
+  }
+
+  async searchPlace(q: string): Promise<Array<{
+    display_name: string;
+    city: string;
+    neighborhood: string;
+    lat: number;
+    lng: number;
+  }>> {
+    try {
+      const resp = await fetch(this.apiUrl(`/api/auth/search-place?q=${encodeURIComponent(q)}`));
+      if (!resp.ok) return [];
+      const data = await resp.json();
+      return data.results || [];
+    } catch {
+      return [];
+    }
+  }
+
+  private async fallbackIpLocation(): Promise<{
+    city: string;
+    neighborhood: string;
+    lat: number;
+    lng: number;
+  } | null> {
+    try {
+      const resp = await fetch(this.apiUrl('/api/auth/geolocate'));
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      if (Number.isFinite(data.lat) && Number.isFinite(data.lng)) {
+        return {
+          city: data.city || 'Mi ubicación',
+          neighborhood: data.neighborhood || '',
+          lat: Number(data.lat),
+          lng: Number(data.lng),
+        };
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  requestInitialLocationOnce() {
+    if (localStorage.getItem(ASKED_ONCE_KEY) === 'true' || this.locationSource() !== 'default') {
+      return;
+    }
+    localStorage.setItem(ASKED_ONCE_KEY, 'true');
+    this.detectCurrentLocation(true, true);
+  }
+
+  detectCurrentLocation(applyToFeed = true, silent = false): Promise<{
+    city: string;
+    neighborhood: string;
+    lat: number;
+    lng: number;
+    method?: 'gps' | 'network' | 'ip';
+    accuracyMeters?: number;
+  } | null> {
+    return new Promise((resolve) => {
+      const finishWith = (
+        loc: {
+          city: string;
+          neighborhood: string;
+          lat: number;
+          lng: number;
+          method?: 'gps' | 'network' | 'ip';
+          accuracyMeters?: number;
+        } | null
+      ) => {
+        this.locatingGps.set(false);
+        if (!loc) {
+          if (!silent) {
+            this.showToast(
+              'No pudimos detectar tu ciudad automáticamente. Puedes elegirla en el mapa.',
+              'error'
+            );
+          }
+          resolve(null);
+          return;
+        }
+        if (applyToFeed) {
+          this.setLocation(loc.city, loc.lat, loc.lng, this.radiusKm(), 'gps', '');
+          this.dismissLocationPrompt();
+          if (!silent) {
+            const label =
+              loc.method === 'gps' && loc.accuracyMeters
+                ? `GPS calibrado en ${loc.city} (±${Math.round(loc.accuracyMeters)} m)`
+                : `Ubicación calibrada en ${loc.city}`;
+            this.showToast(label, 'success');
+          }
+        }
+        resolve(loc);
+      };
+
+      this.locatingGps.set(true);
+
+      if (!navigator.geolocation) {
+        this.fallbackIpLocation().then((ipLoc) =>
+          finishWith(ipLoc ? { ...ipLoc, method: 'ip' } : null)
+        );
+        return;
+      }
+
+      const onSuccess = async (pos: GeolocationPosition, method: 'gps' | 'network') => {
+        const lat = Number(pos.coords.latitude.toFixed(5));
+        const lng = Number(pos.coords.longitude.toFixed(5));
+        const place = await this.reverseGeocode(lat, lng);
+        finishWith({
+          ...place,
+          lat,
+          lng,
+          method,
+          accuracyMeters: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : undefined,
+        });
+      };
+
+      // Paso 1: intentar GPS de alta precisión (4.5s)
+      navigator.geolocation.getCurrentPosition(
+        (pos) => onSuccess(pos, 'gps'),
+        () => {
+          // Paso 2: respaldo por ubicación de red del navegador
+          navigator.geolocation.getCurrentPosition(
+            (pos) => onSuccess(pos, 'network'),
+            async () => {
+              // Paso 3: respaldo automático por IP en backend
+              const ipLoc = await this.fallbackIpLocation();
+              finishWith(ipLoc ? { ...ipLoc, method: 'ip' } : null);
+            },
+            { enableHighAccuracy: false, timeout: 4500, maximumAge: 300000 }
+          );
+        },
+        { enableHighAccuracy: true, timeout: 4500, maximumAge: 60000 }
+      );
+    });
+  }
+
+  toggleDarkMode() {
+    this.darkMode.update((v) => !v);
+    localStorage.setItem('publicstore_dark', String(this.darkMode()));
+    this.applyTheme();
+  }
+
+  private applyTheme() {
+    if (this.darkMode()) {
+      document.documentElement.classList.add('dark-theme');
+      document.body.classList.add('dark-theme');
+    } else {
+      document.documentElement.classList.remove('dark-theme');
+      document.body.classList.remove('dark-theme');
+    }
+  }
+
+  openBoostModal(listing: Listing) {
+    this.boostTargetListing.set(listing);
+  }
+
+  closeBoostModal() {
+    this.boostTargetListing.set(null);
+  }
+
+  showToast(text: string, type: 'info' | 'success' | 'error' = 'info') {
+    const id = this.toastId++;
+    this.toasts.update((list) => [...list, { id, text, type }]);
+    setTimeout(() => {
+      this.toasts.update((list) => list.filter((t) => t.id !== id));
+    }, 3600);
+  }
+
+  resetFilters() {
+    this.searchQuery.set('');
+    this.selectedCategory.set('all');
+    this.minPrice.set('');
+    this.maxPrice.set('');
+    this.condition.set('all');
+    this.sortBy.set('recommended');
+    if (this.radiusKm() > 0) {
+      this.setLocation(this.city(), this.lat(), this.lng(), 0, this.locationSource(), this.neighborhood());
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "PublicStore · Storeplace",
+  "short_name": "PublicStore",
+  "description": "Compra, vende e impulsa tus productos y servicios en tu ciudad.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#101B2D",
+  "theme_color": "#101B2D",
+  "icons": [
+    {
+      "src": "/brand/store-icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand/store-icons/playstore-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand/store-icons/appstore-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
