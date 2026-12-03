@@ -64,6 +64,7 @@ export class MarketplaceStateService {
   // Modales globales
   boostTargetListing = signal<Listing | null>(null);
   locationModalOpen = signal<boolean>(false);
+  locationWelcomeOpen = signal<boolean>(false);
   legalModalOpen = signal<boolean>(false);
   filtersModalOpen = signal<boolean>(false);
 
@@ -127,6 +128,7 @@ export class MarketplaceStateService {
 
   dismissLocationPrompt() {
     this.locationPromptDismissed.set(true);
+    this.locationWelcomeOpen.set(false);
     localStorage.setItem(PROMPT_DISMISSED_KEY, 'true');
   }
 
@@ -192,12 +194,40 @@ export class MarketplaceStateService {
     }
   }
 
-  requestInitialLocationOnce() {
-    if (localStorage.getItem(ASKED_ONCE_KEY) === 'true' || this.locationSource() !== 'default') {
+  async requestInitialLocationOnce() {
+    // Si ya eligió manualmente o ya otorgó GPS real antes, solo refrescar si ya tenía permiso
+    if (this.locationSource() === 'manual' || this.locationPromptDismissed()) {
       return;
     }
-    localStorage.setItem(ASKED_ONCE_KEY, 'true');
-    this.detectCurrentLocation(true, true);
+
+    if (this.locationSource() === 'gps') {
+      if (window.isSecureContext && navigator.geolocation) {
+        this.detectCurrentLocation(true, true);
+      }
+      return;
+    }
+
+    // Revisar estado del permiso nativo del navegador si existe Permissions API
+    try {
+      const perm = await (navigator as any).permissions?.query?.({ name: 'geolocation' });
+      if (perm?.state === 'granted') {
+        this.detectCurrentLocation(true, true);
+        return;
+      }
+    } catch {
+      // Safari / WebViews sin Permissions API
+    }
+
+    // Mostrar el aviso de permiso de ubicación al abrir y disparar el diálogo nativo en HTTPS/app
+    this.locationWelcomeOpen.set(true);
+
+    if (window.isSecureContext && navigator.geolocation) {
+      localStorage.setItem(ASKED_ONCE_KEY, 'true');
+      const loc = await this.detectCurrentLocation(true, true);
+      if (loc && (loc.method === 'gps' || loc.method === 'network')) {
+        this.locationWelcomeOpen.set(false);
+      }
+    }
   }
 
   detectCurrentLocation(applyToFeed = true, silent = false): Promise<{
@@ -231,8 +261,11 @@ export class MarketplaceStateService {
           return;
         }
         if (applyToFeed) {
-          this.setLocation(loc.city, loc.lat, loc.lng, this.radiusKm(), 'gps', '');
-          this.dismissLocationPrompt();
+          const isRealGps = loc.method === 'gps' || loc.method === 'network';
+          this.setLocation(loc.city, loc.lat, loc.lng, this.radiusKm(), isRealGps ? 'gps' : 'default', '');
+          if (isRealGps) {
+            this.dismissLocationPrompt();
+          }
           if (!silent) {
             const label =
               loc.method === 'gps' && loc.accuracyMeters

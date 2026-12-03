@@ -52,6 +52,48 @@ import { MarketplaceStateService } from './core/marketplace-state.service';
     <app-help-chatbot></app-help-chatbot>
     <app-mobile-nav></app-mobile-nav>
 
+    <!-- Solicitud inicial de permiso de ubicación al abrir PublicStore -->
+    @if (state.locationWelcomeOpen()) {
+      <div class="fb-modal-backdrop loc-welcome-backdrop" (click)="state.dismissLocationPrompt()">
+        <div class="fb-modal loc-welcome-card" (click)="$event.stopPropagation()">
+          <div class="lwc-ico">
+            <span class="ms-icon">my_location</span>
+          </div>
+          <h3>Activa tu ubicación</h3>
+          <p>
+            Permite que <strong>PublicStore</strong> acceda a tu ubicación para mostrarte productos,
+            servicios y vendedores cerca de ti.
+          </p>
+          <div class="lwc-actions">
+            <button
+              type="button"
+              class="fb-btn fb-btn-primary lwc-btn"
+              [disabled]="state.locatingGps()"
+              (click)="allowLocationFromWelcome()"
+            >
+              <span class="ms-icon">location_on</span>
+              {{ state.locatingGps() ? 'Detectando ubicación...' : 'Permitir ubicación' }}
+            </button>
+            <button
+              type="button"
+              class="fb-btn fb-btn-secondary lwc-btn"
+              (click)="openMapFromWelcome()"
+            >
+              <span class="ms-icon">map</span>
+              Elegir ciudad manualmente
+            </button>
+            <button
+              type="button"
+              class="lwc-skip"
+              (click)="state.dismissLocationPrompt()"
+            >
+              Ahora no
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
     <!-- Toasts -->
     <div class="toast-stack">
       @for (t of state.toasts(); track t.id) {
@@ -88,6 +130,26 @@ import { MarketplaceStateService } from './core/marketplace-state.service';
     @keyframes slideIn {
       from { transform: translateY(10px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
+    }
+    .loc-welcome-backdrop { z-index: 1900; }
+    .loc-welcome-card {
+      max-width: 390px; width: 100%; padding: 26px 22px 20px; text-align: center;
+      .lwc-ico {
+        width: 58px; height: 58px; border-radius: 16px; margin: 0 auto 14px;
+        background: var(--fb-blue-soft); color: var(--fb-blue);
+        display: flex; align-items: center; justify-content: center;
+        .ms-icon { font-size: 30px; }
+      }
+      h3 { margin: 0 0 8px; font-size: 19px; font-weight: 800; }
+      p { margin: 0 0 18px; font-size: 13.5px; color: var(--fb-text-secondary); line-height: 1.5; }
+      .lwc-actions { display: flex; flex-direction: column; gap: 8px; }
+      .lwc-btn { width: 100%; justify-content: center; }
+      .lwc-skip {
+        margin-top: 4px; border: none; background: transparent;
+        color: var(--fb-text-muted); font-size: 13px; font-weight: 600;
+        padding: 6px; cursor: pointer;
+        &:hover { color: var(--fb-text); }
+      }
     }
     @media (max-width: 1024px) {
       .app-main.with-sidebar { padding-left: 0; }
@@ -196,6 +258,18 @@ export class AppComponent implements OnInit {
     };
     document.addEventListener('visibilitychange', syncOnResume);
     window.addEventListener('online', syncOnResume);
+  }
+
+  async allowLocationFromWelcome() {
+    const loc = await this.state.detectCurrentLocation(true, false);
+    if (loc) {
+      this.state.dismissLocationPrompt();
+    }
+  }
+
+  openMapFromWelcome() {
+    this.state.dismissLocationPrompt();
+    this.state.locationModalOpen.set(true);
   }
 
   private updateSidebarVisibility(url: string) {
