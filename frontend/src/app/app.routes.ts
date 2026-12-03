@@ -9,6 +9,7 @@ import { SellerInsightsComponent } from './features/seller-dashboard/seller-insi
 import { BoostCampaignsComponent } from './features/seller-dashboard/boost-campaigns.component';
 import { SellerFinancesComponent } from './features/seller-dashboard/seller-finances.component';
 import { AdminDashboardComponent } from './features/admin/admin-dashboard.component';
+import { LegalPagesComponent } from './features/legal/legal-pages.component';
 
 export const routes: Routes = [
   { path: '', component: FeedComponent },
@@ -21,5 +22,7 @@ export const routes: Routes = [
   { path: 'seller/boosts', component: BoostCampaignsComponent },
   { path: 'seller/finances', component: SellerFinancesComponent },
   { path: 'admin', component: AdminDashboardComponent },
+  { path: 'privacidad', component: LegalPagesComponent, data: { mode: 'privacy' } },
+  { path: 'eliminar-cuenta', component: LegalPagesComponent, data: { mode: 'delete' } },
   { path: '**', redirectTo: '' },
 ];

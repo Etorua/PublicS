@@ -51,13 +51,11 @@
     <!-- Hardware opcional de cámara -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
-    <!-- Permissions -->
+    <!-- Permissions (Android 13+ usa Photo Picker del sistema sin requerir READ_MEDIA_IMAGES) -->
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.CAMERA" />
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 </manifest>
