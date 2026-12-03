@@ -33,8 +33,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  // En apps móviles (Android/iOS) apunta automáticamente a environment.apiBaseUrl si está configurada
-  const baseUrl = (environment.apiBaseUrl || '').replace(/\/$/, '');
+  // En apps nativas (Android/iOS Capacitor) usar siempre environment.apiBaseUrl.
+  // En web en producción (mismo origen detrás de Nginx) usar rutas relativas para que funcione tanto con dominio como con IP.
+  const isNative = Boolean((globalThis as any)?.Capacitor?.isNativePlatform?.());
+  const rawBase = (environment.apiBaseUrl || '').replace(/\/$/, '');
+  const baseUrl = isNative || !environment.production ? rawBase : '';
   const url =
     baseUrl && req.url.startsWith('/') && !req.url.startsWith('//')
       ? `${baseUrl}${req.url}`

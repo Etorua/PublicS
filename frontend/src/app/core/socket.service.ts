@@ -30,7 +30,9 @@ export class SocketService {
     this.disconnect();
     this.activeToken = normalizedToken;
 
-    const baseUrl = (environment.apiBaseUrl || '').replace(/\/$/, '');
+    const isNative = Boolean((globalThis as any)?.Capacitor?.isNativePlatform?.());
+    const rawBase = (environment.apiBaseUrl || '').replace(/\/$/, '');
+    const baseUrl = isNative || !environment.production ? rawBase : '';
     const normalizeMsg = (msg: ChatMessage): ChatMessage =>
       baseUrl && msg?.image_url?.startsWith('/uploads/')
         ? { ...msg, image_url: `${baseUrl}${msg.image_url}` }

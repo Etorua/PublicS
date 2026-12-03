@@ -131,7 +131,9 @@ export class MarketplaceStateService {
   }
 
   private apiUrl(path: string): string {
-    const base = (environment.apiBaseUrl || '').replace(/\/$/, '');
+    const isNative = Boolean((globalThis as any)?.Capacitor?.isNativePlatform?.());
+    const rawBase = (environment.apiBaseUrl || '').replace(/\/$/, '');
+    const base = isNative || !environment.production ? rawBase : '';
     return base ? `${base}${path}` : path;
   }
 
