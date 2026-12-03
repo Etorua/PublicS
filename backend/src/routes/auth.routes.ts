@@ -996,10 +996,34 @@ router.delete('/notifications', requireAuth, async (req: AuthRequest, res: Respo
   }
 });
 
-// Respaldo de geolocalización por IP (cuando Windows/navegador no tiene GPS activo)
-router.get('/geolocate', async (_req, res: Response) => {
+// Extraer IP pública real del visitante detrás de Nginx (evita geolocalizar la IP del servidor VPS)
+function extractPublicClientIp(req: AuthRequest): string {
+  const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  const xReal = String(req.headers['x-real-ip'] || '').trim();
+  const raw = (xff || xReal || req.ip || '').replace(/^::ffff:/, '').trim();
+  if (
+    !raw ||
+    raw === '127.0.0.1' ||
+    raw === '::1' ||
+    raw.startsWith('10.') ||
+    raw.startsWith('192.168.') ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(raw)
+  ) {
+    return '';
+  }
+  return raw;
+}
+
+// Respaldo de geolocalización por IP del visitante (cuando el navegador no tiene GPS o está en HTTP)
+router.get('/geolocate', async (req: AuthRequest, res: Response) => {
+  const clientIp = extractPublicClientIp(req);
+  const ipWhoUrl = clientIp ? `https://ipwho.is/${encodeURIComponent(clientIp)}` : 'https://ipwho.is/';
+  const ipApiUrl = clientIp
+    ? `http://ip-api.com/json/${encodeURIComponent(clientIp)}?lang=es`
+    : 'http://ip-api.com/json/?lang=es';
+
   try {
-    const r = await fetch('https://ipwho.is/', { signal: AbortSignal.timeout(5000) });
+    const r = await fetch(ipWhoUrl, { signal: AbortSignal.timeout(5000) });
     if (r.ok) {
       const data: any = await r.json();
       if (data && data.success !== false && Number.isFinite(Number(data.latitude))) {
@@ -1018,7 +1042,7 @@ router.get('/geolocate', async (_req, res: Response) => {
   }
 
   try {
-    const r2 = await fetch('http://ip-api.com/json/?lang=es', { signal: AbortSignal.timeout(5000) });
+    const r2 = await fetch(ipApiUrl, { signal: AbortSignal.timeout(5000) });
     if (r2.ok) {
       const d2: any = await r2.json();
       if (d2 && d2.status === 'success') {
