@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS categories (
     name VARCHAR(100) NOT NULL,
     icon VARCHAR(50) NOT NULL,
     listing_type VARCHAR(20) NOT NULL DEFAULT 'item'
-        CHECK (listing_type IN ('item', 'vehicle', 'property')),
+        CHECK (listing_type IN ('item', 'service', 'vehicle', 'property')),
     sort_order INTEGER DEFAULT 0
 );
 
@@ -75,7 +75,7 @@ CREATE TABLE IF NOT EXISTS listings (
     seller_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     category_id INTEGER NOT NULL REFERENCES categories(id),
     listing_type VARCHAR(20) NOT NULL DEFAULT 'item'
-        CHECK (listing_type IN ('item', 'vehicle', 'property')),
+        CHECK (listing_type IN ('item', 'service', 'vehicle', 'property')),
     title VARCHAR(180) NOT NULL,
     price NUMERIC(12, 2) NOT NULL DEFAULT 0,
     is_free BOOLEAN NOT NULL DEFAULT FALSE,

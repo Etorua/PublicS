@@ -42,6 +42,14 @@ async function ensureDatabaseExists() {
 
 async function applyMigrations(client: Client) {
   await client.query(`
+    ALTER TABLE categories DROP CONSTRAINT IF EXISTS categories_listing_type_check;
+    ALTER TABLE categories ADD CONSTRAINT categories_listing_type_check
+      CHECK (listing_type IN ('item', 'service', 'vehicle', 'property'));
+
+    ALTER TABLE listings DROP CONSTRAINT IF EXISTS listings_listing_type_check;
+    ALTER TABLE listings ADD CONSTRAINT listings_listing_type_check
+      CHECK (listing_type IN ('item', 'service', 'vehicle', 'property'));
+
     ALTER TABLE users
       ADD COLUMN IF NOT EXISTS auth_provider VARCHAR(30) DEFAULT 'local',
       ADD COLUMN IF NOT EXISTS is_guest BOOLEAN DEFAULT FALSE,
