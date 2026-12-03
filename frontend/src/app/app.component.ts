@@ -15,6 +15,7 @@ import { ApiService } from './core/api.service';
 import { AuthService } from './core/auth.service';
 import { SocketService } from './core/socket.service';
 import { MarketplaceStateService } from './core/marketplace-state.service';
+import { PwaInstallService } from './core/pwa-install.service';
 
 @Component({
   selector: 'app-root',
@@ -94,6 +95,74 @@ import { MarketplaceStateService } from './core/marketplace-state.service';
       </div>
     }
 
+    <!-- Modal guía para instalar PublicStore en iPhone (Safari) y Android -->
+    @if (pwa.installModalOpen()) {
+      <div class="fb-modal-backdrop loc-welcome-backdrop" (click)="pwa.closeModal()">
+        <div class="fb-modal install-modal" (click)="$event.stopPropagation()">
+          <div class="im-head">
+            <img src="/brand/store-icons/icon-192.png" alt="PublicStore" class="im-icon" />
+            <div>
+              <h3>Instalar PublicStore</h3>
+              <p>Ábrela en pantalla completa directo desde tu pantalla de inicio, sin ocupar espacio.</p>
+            </div>
+            <button type="button" class="fb-btn-icon" (click)="pwa.closeModal()">
+              <span class="ms-icon">close</span>
+            </button>
+          </div>
+
+          @if (pwa.isIos) {
+            <div class="im-steps">
+              <div class="im-step">
+                <span class="im-num">1</span>
+                <div>
+                  <strong>Abre en Safari</strong> y toca el botón <strong>Compartir</strong>
+                  <span class="ms-icon im-inline-ico">ios_share</span> en la barra inferior.
+                </div>
+              </div>
+              <div class="im-step">
+                <span class="im-num">2</span>
+                <div>
+                  Desliza hacia abajo y elige <strong>«Agregar a inicio»</strong>
+                  <span class="ms-icon im-inline-ico">add_box</span>.
+                </div>
+              </div>
+              <div class="im-step">
+                <span class="im-num">3</span>
+                <div>
+                  Toca <strong>«Agregar»</strong> arriba a la derecha. ¡Listo! Verás el ícono <strong>PS</strong> en tu iPhone.
+                </div>
+              </div>
+            </div>
+          } @else {
+            <div class="im-steps">
+              <div class="im-step">
+                <span class="im-num">1</span>
+                <div>
+                  Toca el menú <strong>⋮</strong> en la esquina superior derecha de Chrome.
+                </div>
+              </div>
+              <div class="im-step">
+                <span class="im-num">2</span>
+                <div>
+                  Elige <strong>«Instalar aplicación»</strong> o <strong>«Agregar a la pantalla principal»</strong>.
+                </div>
+              </div>
+              <div class="im-step">
+                <span class="im-num">3</span>
+                <div>
+                  Confirma <strong>«Instalar»</strong> y abre PublicStore como app nativa en tu celular o PC.
+                </div>
+              </div>
+            </div>
+          }
+
+          <button type="button" class="fb-btn fb-btn-primary im-done" (click)="pwa.closeModal()">
+            Entendido
+          </button>
+        </div>
+      </div>
+    }
+
     <!-- Toasts -->
     <div class="toast-stack">
       @for (t of state.toasts(); track t.id) {
@@ -151,6 +220,32 @@ import { MarketplaceStateService } from './core/marketplace-state.service';
         &:hover { color: var(--fb-text); }
       }
     }
+    .install-modal {
+      max-width: 420px; width: 100%; padding: 20px;
+      .im-head {
+        display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px;
+        h3 { margin: 0 0 3px; font-size: 18px; font-weight: 800; }
+        p { margin: 0; font-size: 12.5px; color: var(--fb-text-secondary); line-height: 1.4; }
+      }
+      .im-icon {
+        width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0;
+        box-shadow: var(--fb-shadow-sm);
+      }
+      .im-steps { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+      .im-step {
+        display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+        border-radius: 11px; background: var(--fb-bg); border: 1px solid var(--fb-border);
+        font-size: 13px; color: var(--fb-text-secondary); line-height: 1.45;
+        strong { color: var(--fb-text); }
+      }
+      .im-num {
+        width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+        background: var(--fb-blue); color: #fff; font-size: 12px; font-weight: 800;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .im-inline-ico { font-size: 16px; vertical-align: middle; color: var(--fb-blue); }
+      .im-done { width: 100%; justify-content: center; }
+    }
     @media (max-width: 1024px) {
       .app-main.with-sidebar { padding-left: 0; }
       .app-main { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
@@ -166,7 +261,8 @@ export class AppComponent implements OnInit {
     private api: ApiService,
     private auth: AuthService,
     private socket: SocketService,
-    public state: MarketplaceStateService
+    public state: MarketplaceStateService,
+    public pwa: PwaInstallService
   ) {
     // Mantener Socket.IO conectado siempre (invitados para catálogo en vivo, autenticados también para chats y cuenta)
     effect(() => {

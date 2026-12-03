@@ -7,6 +7,7 @@ import { AuthService } from '../core/auth.service';
 import { MarketplaceStateService } from '../core/marketplace-state.service';
 import { ApiService } from '../core/api.service';
 import { SocketService } from '../core/socket.service';
+import { PwaInstallService } from '../core/pwa-install.service';
 import { NotificationItem } from '../core/models';
 
 @Component({
@@ -62,8 +63,21 @@ import { NotificationItem } from '../core/models';
         </div>
       </div>
 
-      <!-- Derecha: Ubicación móvil + Perfil (o acceso en escritorio si no hay sesión) -->
+      <!-- Derecha: Instalar App + Ubicación móvil + Perfil -->
       <div class="topbar-right">
+        @if (pwa.showInstallButton()) {
+          <button
+            type="button"
+            class="install-app-btn"
+            (click)="pwa.triggerInstall()"
+            title="Instalar PublicStore en tu celular o PC"
+          >
+            <span class="ms-icon">install_mobile</span>
+            <span class="ia-full">Instalar App</span>
+            <span class="ia-short">App</span>
+          </button>
+        }
+
         <button
           type="button"
           class="loc-mobile-btn"
@@ -587,6 +601,23 @@ import { NotificationItem } from '../core/models';
       p { margin: 0 0 16px; font-size: 13.5px; color: var(--fb-text-secondary); line-height: 1.45; }
       .del-foot { display: flex; justify-content: flex-end; gap: 8px; }
     }
+    .install-app-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 36px; padding: 0 11px; border-radius: 999px; cursor: pointer;
+      border: 1px solid rgba(13, 148, 136, 0.38);
+      background: var(--fb-blue-soft); color: var(--fb-blue);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+      .ms-icon { font-size: 17px; }
+      .ia-short { display: none; }
+      &:hover { background: var(--fb-blue); color: #fff; }
+    }
+    @media (max-width: 720px) {
+      .install-app-btn {
+        height: 32px; padding: 0 8px; font-size: 11.5px;
+        .ia-full { display: none; }
+        .ia-short { display: inline; }
+      }
+    }
   `]
 })
 export class TopbarComponent implements OnDestroy {
@@ -603,6 +634,7 @@ export class TopbarComponent implements OnDestroy {
   constructor(
     public auth: AuthService,
     public state: MarketplaceStateService,
+    public pwa: PwaInstallService,
     private api: ApiService,
     private socket: SocketService,
     private router: Router,

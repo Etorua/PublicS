@@ -4,6 +4,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../core/auth.service';
 import { MarketplaceStateService } from '../core/marketplace-state.service';
 import { ApiService } from '../core/api.service';
+import { PwaInstallService } from '../core/pwa-install.service';
 import { NotificationItem } from '../core/models';
 
 @Component({
@@ -124,8 +125,17 @@ import { NotificationItem } from '../core/models';
             </button>
           }
 
-          <div class="sheet-section-title">Apariencia</div>
+          <div class="sheet-section-title">Apariencia y App</div>
           <div class="sheet-list">
+            @if (pwa.showInstallButton()) {
+              <button type="button" class="sheet-row row-between" (click)="installApp()">
+                <span class="sheet-row-left">
+                  <span class="ms-icon">install_mobile</span>
+                  <span>Instalar App en tu celular</span>
+                </span>
+                <span class="theme-pill">Gratis</span>
+              </button>
+            }
             <button type="button" class="sheet-row row-between" (click)="state.toggleDarkMode()">
               <span class="sheet-row-left">
                 <span class="ms-icon">{{ state.darkMode() ? 'light_mode' : 'dark_mode' }}</span>
@@ -582,9 +592,15 @@ export class MobileNavComponent {
   constructor(
     public auth: AuthService,
     public state: MarketplaceStateService,
+    public pwa: PwaInstallService,
     private api: ApiService,
     private router: Router
   ) {}
+
+  installApp() {
+    this.closeSheet();
+    this.pwa.triggerInstall();
+  }
 
   isRoute(path: string): boolean {
     return this.router.url.startsWith(path);
