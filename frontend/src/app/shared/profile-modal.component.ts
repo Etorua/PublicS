@@ -12,14 +12,14 @@ import { PRESET_CITIES } from '../core/models';
   template: `
     @if (auth.profileModalOpen() && auth.isLoggedIn()) {
       <div class="fb-modal-backdrop" (click)="onBackdropClick($event)">
-        <div class="fb-modal profile-box" (click)="$event.stopPropagation()">
+        <div class="fb-modal profile-box" role="dialog" aria-modal="true" aria-label="Mis datos generales" (click)="$event.stopPropagation()">
           <div class="modal-header">
             <div>
               <h2>Mis datos generales</h2>
               <p>Edita tu información como cliente o vendedor en PublicStore.</p>
             </div>
-            <button type="button" class="fb-btn-icon" (click)="close()">
-              <span class="ms-icon">close</span>
+            <button type="button" class="fb-btn-icon" aria-label="Cerrar ventana" (click)="close()">
+              <span class="ms-icon" aria-hidden="true">close</span>
             </button>
           </div>
 

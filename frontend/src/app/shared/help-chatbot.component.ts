@@ -1,7 +1,9 @@
 import { Component, ElementRef, OnDestroy, ViewChild, effect, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs/operators';
+import { Subscription } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { ApiService } from '../core/api.service';
 import { MarketplaceStateService } from '../core/marketplace-state.service';
@@ -43,6 +45,7 @@ interface BotMessage {
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
+    @if (!hiddenOnRoute()) {
     <div class="chatbot-root">
       @if (open()) {
         <div class="bot-window fb-card">
@@ -118,25 +121,27 @@ interface BotMessage {
         [class.is-open]="open()"
         (click)="toggleOpen()"
         title="Asistente y administración de cuenta"
+        [attr.aria-label]="open() ? 'Cerrar asistente de ayuda' : 'Abrir asistente de ayuda'"
       >
-        <span class="ms-icon">{{ open() ? 'close' : 'support_agent' }}</span>
+        <span class="ms-icon" aria-hidden="true">{{ open() ? 'close' : 'support_agent' }}</span>
         @if (!open()) {
           <span class="fab-label">Ayuda</span>
         }
       </button>
     </div>
+    }
   `,
   styles: [`
     .chatbot-root {
-      position: fixed; bottom: 20px; right: 20px; z-index: 1500;
+      position: fixed; bottom: 20px; right: 20px; z-index: 950;
       display: flex; flex-direction: column; align-items: flex-end; gap: 12px;
     }
     .bot-fab {
       display: inline-flex; align-items: center; gap: 8px;
       height: 50px; padding: 0 18px; border-radius: 999px; border: none;
-      background: linear-gradient(135deg, #0d9488, #0f766e); color: #fff;
+      background: linear-gradient(135deg, #0f766e, #115e59); color: #fff;
       font-size: 14px; font-weight: 700; cursor: pointer;
-      box-shadow: 0 8px 24px rgba(13, 148, 136, 0.36);
+      box-shadow: 0 8px 24px rgba(15, 118, 110, 0.36);
       transition: transform 0.15s ease, filter 0.15s ease;
       .ms-icon { font-size: 24px; }
       &:hover { transform: translateY(-2px); filter: brightness(1.06); }
@@ -245,10 +250,12 @@ export class HelpChatbotComponent implements OnDestroy {
   @ViewChild('chatBody') chatBody?: ElementRef<HTMLDivElement>;
 
   open = signal(false);
+  hiddenOnRoute = signal(false);
   thinking = signal(false);
   messages = signal<BotMessage[]>([]);
   draft = '';
   private nextId = 1;
+  private routeSub?: Subscription;
   private awaitingContinue = false;
   private inactivityTimer: any = null;
   private autoCloseTimer: any = null;
@@ -260,6 +267,16 @@ export class HelpChatbotComponent implements OnDestroy {
     private api: ApiService,
     private state: MarketplaceStateService
   ) {
+    const checkRoute = (url: string) => {
+      const hide = url.startsWith('/item/') || url.startsWith('/inbox');
+      this.hiddenOnRoute.set(hide);
+      if (hide) this.open.set(false);
+    };
+    checkRoute(this.router.url);
+    this.routeSub = this.router.events
+      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .subscribe((e) => checkRoute(e.urlAfterRedirects));
+
     this.initGreeting();
     // Actualiza el saludo automáticamente solo cuando cambia el usuario (sin bucle reactivo)
     effect(() => {
@@ -837,6 +854,7 @@ export class HelpChatbotComponent implements OnDestroy {
   }
 
   ngOnDestroy() {
+    this.routeSub?.unsubscribe();
     this.clearTimers();
   }
 }

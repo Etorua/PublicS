@@ -34,17 +34,18 @@ import { NotificationItem } from '../core/models';
       <!-- Centro: Barra de búsqueda centrada y amplia -->
       <div class="topbar-center">
         <div class="global-search">
-          <span class="ms-icon search-ico">search</span>
+          <span class="ms-icon search-ico" aria-hidden="true">search</span>
           <input
-            type="text"
+            type="search"
+            aria-label="Buscar artículos, vehículos, propiedades y servicios"
             placeholder="Buscar artículos, vehículos, propiedades en PublicStore..."
             [ngModel]="state.searchQuery()"
             (ngModelChange)="onSearchInput($event)"
             (keydown.enter)="goHome()"
           />
           @if (state.searchQuery()) {
-            <button class="clear-btn" (click)="state.searchQuery.set('')">
-              <span class="ms-icon">close</span>
+            <button type="button" class="clear-btn" aria-label="Limpiar búsqueda" (click)="state.searchQuery.set('')">
+              <span class="ms-icon" aria-hidden="true">close</span>
             </button>
           }
           <button
@@ -55,7 +56,7 @@ import { NotificationItem } from '../core/models';
             title="Filtros y categorías"
             aria-label="Filtros y categorías"
           >
-            <span class="ms-icon">tune</span>
+            <span class="ms-icon" aria-hidden="true">tune</span>
             @if (state.activeFiltersCount() > 0) {
               <span class="sf-badge">{{ state.activeFiltersCount() }}</span>
             }
@@ -72,7 +73,7 @@ import { NotificationItem } from '../core/models';
             (click)="pwa.triggerInstall()"
             title="Instalar PublicStore en tu celular o PC"
           >
-            <span class="ms-icon">install_mobile</span>
+            <span class="ms-icon" aria-hidden="true">install_mobile</span>
             <span class="ia-full">Instalar App</span>
             <span class="ia-short">App</span>
           </button>
@@ -83,9 +84,10 @@ import { NotificationItem } from '../core/models';
           class="loc-mobile-btn"
           (click)="state.locationModalOpen.set(true)"
           title="Cambiar ubicación"
+          [attr.aria-label]="'Cambiar ubicación actual: ' + (state.city() || 'Ubicación')"
         >
-          <span class="ms-icon">location_on</span>
-          <span>Ubicación</span>
+          <span class="ms-icon" aria-hidden="true">location_on</span>
+          <span class="loc-city-lbl">{{ state.city() || 'Ubicación' }}</span>
         </button>
 
         @if (auth.isLoggedIn()) {
@@ -571,8 +573,9 @@ import { NotificationItem } from '../core/models';
       height: 36px; padding: 0 10px; border-radius: 999px;
       border: 1px solid var(--fb-border); background: var(--fb-surface);
       color: var(--fb-blue); font-size: 12.5px; font-weight: 700;
-      cursor: pointer; white-space: nowrap; flex-shrink: 0;
-      .ms-icon { font-size: 17px; }
+      cursor: pointer; white-space: nowrap; flex-shrink: 0; max-width: 148px;
+      .ms-icon { font-size: 17px; flex-shrink: 0; }
+      .loc-city-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       &:active { background: var(--fb-blue-soft); }
     }
     @media (max-width: 1024px) {
@@ -584,15 +587,26 @@ import { NotificationItem } from '../core/models';
       .topbar { grid-template-columns: auto 1fr auto; }
       .brand-text { display: none; }
     }
-    @media (max-width: 600px) {
-      .topbar { padding: 0 10px; gap: 6px; }
+    @media (max-width: 768px) {
+      .topbar {
+        height: var(--topbar-height);
+        grid-template-columns: auto 1fr;
+        grid-template-rows: 46px 42px;
+        padding: 6px 12px 8px;
+        gap: 6px 10px;
+        align-content: center;
+      }
+      .topbar-left { grid-column: 1; grid-row: 1; }
+      .topbar-right { grid-column: 2; grid-row: 1; gap: 6px; }
+      .topbar-center { grid-column: 1 / -1; grid-row: 2; min-width: 0; width: 100%; }
       .brand-cerro-img { height: 34px; }
-      .topbar-center { min-width: 0; }
-      .global-search { height: 36px; padding: 0 10px; gap: 6px; min-width: 0; }
-      .global-search input { font-size: 13px; min-width: 0; }
-      .topbar-right { gap: 6px; }
+      .brand-text { display: flex; }
+      .brand-name { font-size: 15.5px; }
+      .brand-sub { font-size: 8px; letter-spacing: 2px; }
+      .global-search { height: 38px; padding: 0 12px; gap: 8px; min-width: 0; width: 100%; }
+      .global-search input { font-size: 13.5px; min-width: 0; }
       .avatar-btn { width: 34px; height: 34px; }
-      .loc-mobile-btn { height: 34px; padding: 0 9px; font-size: 12px; }
+      .loc-mobile-btn { height: 32px; padding: 0 9px; font-size: 12px; max-width: 130px; }
       .notif-panel { width: calc(100vw - 20px); right: 0; }
     }
     .del-modal {

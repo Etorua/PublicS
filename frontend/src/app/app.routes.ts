@@ -23,6 +23,7 @@ export const routes: Routes = [
   { path: 'seller/finances', component: SellerFinancesComponent },
   { path: 'admin', component: AdminDashboardComponent },
   { path: 'privacidad', component: LegalPagesComponent, data: { mode: 'privacy' } },
+  { path: 'terminos', component: LegalPagesComponent, data: { mode: 'terms' } },
   { path: 'eliminar-cuenta', component: LegalPagesComponent, data: { mode: 'delete' } },
   { path: '**', redirectTo: '' },
 ];

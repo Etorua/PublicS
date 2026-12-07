@@ -1,7 +1,7 @@
 import { Component, computed, effect, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { MarketplaceStateService } from '../../core/marketplace-state.service';
@@ -14,16 +14,20 @@ import { Listing } from '../../core/models';
   template: `
     <div class="feed-page">
       <div class="feed-header" [class.compact-header]="!savedOnly()">
-        @if (savedOnly()) {
-          <div>
-            <h2>Artículos guardados</h2>
-          </div>
-        }
+        <div>
+          <h1 class="feed-h1">{{ savedOnly() ? 'Artículos guardados' : pageTitle() }}</h1>
+        </div>
 
         @if (!savedOnly()) {
           <div class="feed-actions">
-            <button class="loc-pill" (click)="state.locationModalOpen.set(true)" title="Cambiar ciudad o radio">
-              <span class="ms-icon">location_on</span>
+            <button
+              type="button"
+              class="loc-pill"
+              (click)="state.locationModalOpen.set(true)"
+              title="Cambiar ciudad o radio"
+              [attr.aria-label]="'Cambiar ubicación actual: ' + state.city()"
+            >
+              <span class="ms-icon" aria-hidden="true">location_on</span>
               <span>{{ state.city() }}@if (state.radiusKm() > 0) { · {{ state.radiusKm() }} km }</span>
             </button>
 
@@ -32,8 +36,9 @@ import { Listing } from '../../core/models';
               class="filter-trigger-btn"
               [class.has-active]="state.activeFiltersCount() > 0"
               (click)="state.filtersModalOpen.set(true)"
+              aria-label="Abrir filtros y categorías"
             >
-              <span class="ms-icon">tune</span>
+              <span class="ms-icon" aria-hidden="true">tune</span>
               <span>Filtros</span>
               @if (state.activeFiltersCount() > 0) {
                 <span class="filter-badge">{{ state.activeFiltersCount() }}</span>
@@ -42,6 +47,21 @@ import { Listing } from '../../core/models';
           </div>
         }
       </div>
+
+      <!-- Chips de filtros activos sincronizados con la URL -->
+      @if (!savedOnly() && activeFilterChips().length > 0) {
+        <div class="active-chips-row" role="region" aria-label="Filtros activos">
+          @for (chip of activeFilterChips(); track chip.key) {
+            <button type="button" class="filter-chip" (click)="clearSingleFilter(chip.key)" [attr.aria-label]="'Quitar filtro ' + chip.label">
+              <span>{{ chip.label }}</span>
+              <span class="ms-icon" aria-hidden="true">close</span>
+            </button>
+          }
+          <button type="button" class="filter-chip chip-clear-all" (click)="state.resetFilters()">
+            Limpiar todo
+          </button>
+        </div>
+      }
 
       <!-- Panel organizado de Filtros y Categorías (móvil / tablet) -->
       @if (!savedOnly() && state.filtersModalOpen()) {
@@ -239,6 +259,37 @@ import { Listing } from '../../core/models';
           }
         </div>
       }
+
+      <!-- Banner sutil de crecimiento mientras crece el inventario local -->
+      @if (!savedOnly() && !loading() && listings().length < 8) {
+        <section class="publish-cta-banner fb-card" aria-label="Publicar gratis">
+          <div class="pcb-left">
+            <span class="pcb-ico" aria-hidden="true"><span class="ms-icon">campaign</span></span>
+            <div>
+              <h2>Publica gratis en {{ state.city() }}</h2>
+              <p>Vende artículos, vehículos, propiedades u ofrece tus servicios sin comisiones por venta.</p>
+            </div>
+          </div>
+          <button type="button" class="fb-btn fb-btn-primary" (click)="goPublish()">
+            <span class="ms-icon" aria-hidden="true">add_circle</span>
+            Publicar gratis
+          </button>
+        </section>
+      }
+
+      @if (!savedOnly()) {
+        <footer class="feed-legal-footer">
+          <span>PublicStore · Storeplace</span>
+          <span aria-hidden="true">·</span>
+          <a routerLink="/privacidad">Privacidad</a>
+          <span aria-hidden="true">·</span>
+          <a routerLink="/terminos">Términos</a>
+          <span aria-hidden="true">·</span>
+          <a routerLink="/eliminar-cuenta">Eliminar cuenta</a>
+          <span aria-hidden="true">·</span>
+          <a href="mailto:contacto&#64;publicstore.com.mx">Soporte</a>
+        </footer>
+      }
     </div>
   `,
   styles: [`
@@ -262,8 +313,45 @@ import { Listing } from '../../core/models';
       display: flex; align-items: center; justify-content: space-between;
       flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
       &.compact-header { margin-bottom: 12px; }
-      h2 { margin: 0; font-size: 21px; font-weight: 800; }
+      h1.feed-h1, h2 { margin: 0; font-size: 21px; font-weight: 800; line-height: 1.25; }
       .feed-sub { margin: 3px 0 0; font-size: 13px; color: var(--fb-text-secondary); }
+    }
+    .active-chips-row {
+      display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px;
+    }
+    .filter-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 11px; border-radius: 999px; cursor: pointer;
+      border: 1px solid rgba(15, 118, 110, 0.35);
+      background: var(--fb-blue-soft); color: var(--fb-blue);
+      font-size: 12px; font-weight: 700;
+      .ms-icon { font-size: 14px; }
+      &:hover { background: var(--fb-blue); color: #fff; }
+      &.chip-clear-all {
+        border-color: var(--fb-border); background: var(--fb-surface); color: var(--fb-text-secondary);
+        &:hover { background: var(--fb-surface-hover); color: var(--fb-text); }
+      }
+    }
+    .publish-cta-banner {
+      margin-top: 24px; padding: 16px 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      background: linear-gradient(135deg, var(--fb-blue-soft), var(--fb-surface));
+      border-color: rgba(15, 118, 110, 0.28);
+      .pcb-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 220px; }
+      .pcb-ico {
+        width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0;
+        background: var(--fb-blue); color: #fff;
+        display: flex; align-items: center; justify-content: center;
+        .ms-icon { font-size: 22px; }
+      }
+      h2 { margin: 0 0 2px; font-size: 15.5px; font-weight: 800; color: var(--fb-text); }
+      p { margin: 0; font-size: 13px; color: var(--fb-text-secondary); }
+    }
+    .feed-legal-footer {
+      margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--fb-border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+      font-size: 12.5px; color: var(--fb-text-secondary);
+      a { color: var(--fb-blue); font-weight: 600; &:hover { text-decoration: underline; } }
     }
     .feed-actions {
       display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
@@ -406,7 +494,8 @@ import { Listing } from '../../core/models';
       overflow: hidden; background: var(--fb-surface-alt);
       border: 1px solid var(--fb-border);
       img {
-        width: 100%; height: 100%; object-fit: cover; display: block;
+        width: 100%; height: 100%; object-fit: contain; display: block;
+        background: var(--fb-surface-alt);
         transition: transform 0.25s ease;
       }
     }
@@ -467,7 +556,9 @@ import { Listing } from '../../core/models';
     @keyframes pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
     @media (max-width: 1024px) {
       .filter-trigger-btn { display: none; }
-      .feed-header.compact-header { display: none; }
+      .feed-header.compact-header .feed-actions { display: none; }
+      .feed-header.compact-header { margin-bottom: 10px; }
+      .feed-header h1.feed-h1 { font-size: 18px; }
       .feed-page { padding: 14px 14px 40px; }
       .feed-actions { width: 100%; justify-content: space-between; }
     }
@@ -486,8 +577,18 @@ export class FeedComponent {
     public state: MarketplaceStateService,
     private api: ApiService,
     public auth: AuthService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute
   ) {
+    // Hidratar filtros desde la URL (?category=...&q=...) si alguien abre un enlace compartido
+    const qp = this.route.snapshot.queryParamMap;
+    if (qp.get('q')) this.state.searchQuery.set(qp.get('q')!);
+    if (qp.get('category')) this.state.selectedCategory.set(qp.get('category')!);
+    if (qp.get('minPrice')) this.state.minPrice.set(qp.get('minPrice')!);
+    if (qp.get('maxPrice')) this.state.maxPrice.set(qp.get('maxPrice')!);
+    if (qp.get('condition')) this.state.condition.set(qp.get('condition')!);
+    if (qp.get('sort')) this.state.sortBy.set(qp.get('sort')!);
+
     let lastFilterKey = '';
     effect(() => {
       const isSavedMode = this.savedOnly();
@@ -517,10 +618,84 @@ export class FeedComponent {
         };
         const key = JSON.stringify(filters);
         const silent = lastFilterKey === key && feedTick > 0;
+        if (lastFilterKey !== key) {
+          const queryParams: Record<string, string | null> = {
+            q: filters.q || null,
+            category: filters.category && filters.category !== 'all' ? filters.category : null,
+            minPrice: filters.minPrice || null,
+            maxPrice: filters.maxPrice || null,
+            condition: filters.condition && filters.condition !== 'all' ? filters.condition : null,
+            sort: filters.sort && filters.sort !== 'recommended' ? filters.sort : null,
+          };
+          this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams,
+            replaceUrl: true,
+          });
+        }
         lastFilterKey = key;
         this.loadFeed(filters, silent);
       }
     });
+  }
+
+  activeFilterChips = computed(() => {
+    const chips: Array<{ key: string; label: string }> = [];
+    const q = this.state.searchQuery().trim();
+    if (q) chips.push({ key: 'q', label: `Búsqueda: "${q}"` });
+
+    const slug = this.state.selectedCategory();
+    if (slug && slug !== 'all') {
+      const cat = this.state.categories().find((c) => c.slug === slug);
+      chips.push({ key: 'category', label: `Categoría: ${cat?.name || slug}` });
+    }
+
+    if (this.state.minPrice() || this.state.maxPrice()) {
+      const min = this.state.minPrice() ? `$${this.state.minPrice()}` : '$0';
+      const max = this.state.maxPrice() ? `$${this.state.maxPrice()}` : '∞';
+      chips.push({ key: 'price', label: `Precio: ${min} - ${max}` });
+    }
+
+    const cond = this.state.condition();
+    if (cond && cond !== 'all') {
+      const labels: Record<string, string> = {
+        new: 'Nuevo',
+        used_like_new: 'Como nuevo',
+        used_good: 'Buen estado',
+        used_fair: 'Aceptable',
+      };
+      chips.push({ key: 'condition', label: `Estado: ${labels[cond] || cond}` });
+    }
+
+    const sort = this.state.sortBy();
+    if (sort && sort !== 'recommended') {
+      const sortLabels: Record<string, string> = {
+        newest: 'Más recientes',
+        price_asc: 'Menor precio',
+        price_desc: 'Mayor precio',
+        distance: 'Más cercanos',
+      };
+      chips.push({ key: 'sort', label: `Orden: ${sortLabels[sort] || sort}` });
+    }
+    return chips;
+  });
+
+  clearSingleFilter(key: string) {
+    if (key === 'q') this.state.searchQuery.set('');
+    else if (key === 'category') this.state.selectedCategory.set('all');
+    else if (key === 'price') {
+      this.state.minPrice.set('');
+      this.state.maxPrice.set('');
+    } else if (key === 'condition') this.state.condition.set('all');
+    else if (key === 'sort') this.state.sortBy.set('recommended');
+  }
+
+  goPublish() {
+    if (!this.auth.isLoggedIn()) {
+      this.auth.openAuthModal('login');
+      return;
+    }
+    this.router.navigateByUrl('/create');
   }
 
   openLocationFromFilters() {

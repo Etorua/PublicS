@@ -99,21 +99,28 @@ import { AuthService } from '../core/auth.service';
             <input
               type="number"
               class="fb-input"
+              aria-label="Precio mínimo"
               placeholder="Mín $"
               [ngModel]="state.minPrice()"
               (ngModelChange)="state.minPrice.set($event)"
             />
-            <span class="dash">a</span>
+            <span class="dash" aria-hidden="true">a</span>
             <input
               type="number"
               class="fb-input"
+              aria-label="Precio máximo"
               placeholder="Máx $"
               [ngModel]="state.maxPrice()"
               (ngModelChange)="state.maxPrice.set($event)"
             />
           </div>
 
-          <select class="fb-select mt-8" [ngModel]="state.condition()" (ngModelChange)="state.condition.set($event)">
+          <select
+            class="fb-select mt-8"
+            aria-label="Filtrar por estado del artículo"
+            [ngModel]="state.condition()"
+            (ngModelChange)="state.condition.set($event)"
+          >
             <option value="all">Cualquier estado</option>
             <option value="new">Nuevo</option>
             <option value="used_like_new">Usado - Como nuevo</option>
@@ -121,7 +128,12 @@ import { AuthService } from '../core/auth.service';
             <option value="used_fair">Usado - Aceptable</option>
           </select>
 
-          <select class="fb-select mt-8" [ngModel]="state.sortBy()" (ngModelChange)="state.sortBy.set($event)">
+          <select
+            class="fb-select mt-8"
+            aria-label="Ordenar publicaciones"
+            [ngModel]="state.sortBy()"
+            (ngModelChange)="state.sortBy.set($event)"
+          >
             <option value="recommended">Ordenar: Recomendados</option>
             <option value="newest">Más recientes primero</option>
             <option value="price_asc">Precio: menor a mayor</option>

@@ -56,7 +56,7 @@ import { PwaInstallService } from './core/pwa-install.service';
     <!-- Solicitud inicial de permiso de ubicación al abrir PublicStore -->
     @if (state.locationWelcomeOpen()) {
       <div class="fb-modal-backdrop loc-welcome-backdrop" (click)="state.dismissLocationPrompt()">
-        <div class="fb-modal loc-welcome-card" (click)="$event.stopPropagation()">
+        <div class="fb-modal loc-welcome-card" role="dialog" aria-modal="true" aria-label="Activar ubicación" (click)="$event.stopPropagation()">
           <div class="lwc-ico">
             <span class="ms-icon">my_location</span>
           </div>
@@ -98,7 +98,7 @@ import { PwaInstallService } from './core/pwa-install.service';
     <!-- Modal guía para instalar PublicStore en iPhone (Safari) y Android -->
     @if (pwa.installModalOpen()) {
       <div class="fb-modal-backdrop loc-welcome-backdrop" (click)="pwa.closeModal()">
-        <div class="fb-modal install-modal" (click)="$event.stopPropagation()">
+        <div class="fb-modal install-modal" role="dialog" aria-modal="true" aria-label="Instalar PublicStore" (click)="$event.stopPropagation()">
           <div class="im-head">
             <img src="/brand/store-icons/icon-192.png" alt="PublicStore" class="im-icon" />
             <div>

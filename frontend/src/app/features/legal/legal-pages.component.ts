@@ -20,6 +20,9 @@ import { MarketplaceStateService } from '../../core/marketplace-state.service';
             <a routerLink="/privacidad" class="lp-tab" [class.active]="mode() === 'privacy'">
               Política de privacidad
             </a>
+            <a routerLink="/terminos" class="lp-tab" [class.active]="mode() === 'terms'">
+              Términos y condiciones
+            </a>
             <a routerLink="/eliminar-cuenta" class="lp-tab" [class.active]="mode() === 'delete'">
               Eliminar cuenta
             </a>
@@ -64,6 +67,40 @@ import { MarketplaceStateService } from '../../core/marketplace-state.service';
             <p>
               Conservamos tus datos mientras tu cuenta permanezca activa. Puedes eliminar permanentemente tu cuenta y todos tus datos personales en cualquier momento desde la app o desde nuestra página de
               <a routerLink="/eliminar-cuenta">Eliminación de cuenta</a>.
+            </p>
+          </section>
+        } @else if (mode() === 'terms') {
+          <h1>Términos y Condiciones de Uso de PublicStore</h1>
+          <p class="lp-updated">Última actualización: diciembre 2026 · PublicStore · Storeplace (https://publicstore.com.mx)</p>
+
+          <section>
+            <h2>1. Naturaleza de la plataforma</h2>
+            <p>
+              <strong>PublicStore · Storeplace</strong> es un escaparate digital de anuncios clasificados e impulso de visibilidad para productos y servicios en México.
+              PublicStore <strong>no es intermediario financiero ni parte en las transacciones</strong> entre compradores y vendedores; la entrega, revisión del producto y forma de pago del artículo se acuerdan directamente entre las partes.
+            </p>
+          </section>
+
+          <section>
+            <h2>2. Uso responsable y artículos prohibidos</h2>
+            <ul>
+              <li>Está estrictamente prohibido publicar artículos ilegales, armas, sustancias ilícitas, documentos oficiales falsificados, animales protegidos o estafas.</li>
+              <li>Nuestro sistema <strong>PublicStore Guard</strong> analiza automáticamente anuncios y reportes para suspender publicaciones o cuentas que incumplan estas reglas.</li>
+              <li>Eres responsable de la veracidad de los precios, descripciones y fotografías que publiques.</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2>3. Crédito publicitario e impulsos</h2>
+            <p>
+              Los pagos realizados dentro de PublicStore mediante <strong>Mercado Pago</strong> corresponden exclusivamente a crédito publicitario prepagado para dar mayor alcance y prioridad a tus publicaciones. Los precios se muestran en Pesos Mexicanos (MXN) con desglose claro antes de confirmar.
+            </p>
+          </section>
+
+          <section>
+            <h2>4. Contacto y soporte</h2>
+            <p>
+              Para soporte técnico, reportes de seguridad o aclaraciones puedes escribirnos a <strong>contacto&#64;publicstore.com.mx</strong> o consultar nuestra <a routerLink="/privacidad">Política de privacidad</a>.
             </p>
           </section>
         } @else {
@@ -160,7 +197,7 @@ import { MarketplaceStateService } from '../../core/marketplace-state.service';
   `]
 })
 export class LegalPagesComponent {
-  mode = signal<'privacy' | 'delete'>('privacy');
+  mode = signal<'privacy' | 'terms' | 'delete'>('privacy');
   deleting = signal(false);
 
   constructor(
@@ -170,7 +207,7 @@ export class LegalPagesComponent {
     private router: Router
   ) {
     route.data.subscribe((d) => {
-      this.mode.set(d['mode'] === 'delete' ? 'delete' : 'privacy');
+      this.mode.set(d['mode'] === 'delete' ? 'delete' : d['mode'] === 'terms' ? 'terms' : 'privacy');
     });
   }
 

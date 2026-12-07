@@ -2,6 +2,7 @@ import { Component, ElementRef, OnDestroy, OnInit, ViewChild, signal } from '@an
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { Meta, Title } from '@angular/platform-browser';
 import * as L from 'leaflet';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
@@ -26,19 +27,19 @@ import { CONDITION_LABELS, Listing, STATUS_LABELS } from '../../core/models';
         <div class="detail-layout">
           <!-- Columna izquierda: Galería de fotos -->
           <div class="gallery-col">
-            <button class="back-btn" (click)="goBack()">
-              <span class="ms-icon">arrow_back</span> Volver
+            <button type="button" class="back-btn" (click)="goBack()" aria-label="Volver al catálogo">
+              <span class="ms-icon" aria-hidden="true">arrow_back</span> Volver
             </button>
 
             <div class="main-stage">
               <img [src]="activeImageUrl()" [alt]="item.title" class="stage-img" />
 
               @if ((item.images?.length || 0) > 1) {
-                <button class="nav-arrow left" (click)="prevImage()">
-                  <span class="ms-icon">chevron_left</span>
+                <button type="button" class="nav-arrow left" aria-label="Foto anterior" (click)="prevImage()">
+                  <span class="ms-icon" aria-hidden="true">chevron_left</span>
                 </button>
-                <button class="nav-arrow right" (click)="nextImage()">
-                  <span class="ms-icon">chevron_right</span>
+                <button type="button" class="nav-arrow right" aria-label="Foto siguiente" (click)="nextImage()">
+                  <span class="ms-icon" aria-hidden="true">chevron_right</span>
                 </button>
               }
             </div>
@@ -108,26 +109,45 @@ import { CONDITION_LABELS, Listing, STATUS_LABELS } from '../../core/models';
                 · {{ item.views_count || 0 }} vistas
               </div>
 
-              <!-- Acciones principales -->
+              <!-- Acciones principales (consolidadas sin duplicar el formulario de mensaje) -->
               <div class="action-bar">
                 @if (isOwnListing()) {
-                  <button class="fb-btn fb-btn-boost flex-1" (click)="state.openBoostModal(item)">
-                    <span class="ms-icon">rocket_launch</span> Impulsar publicación
+                  <button type="button" class="fb-btn fb-btn-boost flex-1" (click)="state.openBoostModal(item)">
+                    <span class="ms-icon" aria-hidden="true">rocket_launch</span> Impulsar publicación
                   </button>
                   <a routerLink="/seller/listings" class="fb-btn fb-btn-secondary">
-                    <span class="ms-icon">edit</span> Administrar
+                    <span class="ms-icon" aria-hidden="true">edit</span> Administrar
                   </a>
                 } @else {
-                  <button class="fb-btn fb-btn-primary flex-1" (click)="sendQuickMessage()">
-                    <span class="ms-icon">send</span> Enviar mensaje
+                  <button
+                    type="button"
+                    class="fb-btn fb-btn-secondary flex-1"
+                    [attr.aria-label]="item.is_saved ? 'Quitar de guardados' : 'Guardar publicación'"
+                    (click)="toggleSave()"
+                  >
+                    <span class="ms-icon" aria-hidden="true" [class.ms-filled]="item.is_saved">bookmark</span>
+                    <span>{{ item.is_saved ? 'Guardado' : 'Guardar' }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="fb-btn fb-btn-secondary flex-1"
+                    aria-label="Compartir publicación"
+                    (click)="shareItem()"
+                  >
+                    <span class="ms-icon" aria-hidden="true">share</span>
+                    <span>Compartir</span>
                   </button>
                 }
-                <button class="fb-btn fb-btn-secondary" (click)="toggleSave()">
-                  <span class="ms-icon" [class.ms-filled]="item.is_saved">bookmark</span>
-                </button>
-                <button class="fb-btn fb-btn-secondary" (click)="shareItem()">
-                  <span class="ms-icon">share</span>
-                </button>
+                @if (isOwnListing()) {
+                  <button
+                    type="button"
+                    class="fb-btn fb-btn-secondary"
+                    aria-label="Compartir publicación"
+                    (click)="shareItem()"
+                  >
+                    <span class="ms-icon" aria-hidden="true">share</span>
+                  </button>
+                }
               </div>
 
               <!-- Caja de mensaje directo -->
@@ -283,7 +303,7 @@ import { CONDITION_LABELS, Listing, STATUS_LABELS } from '../../core/models';
                       }
                     </div>
                     <div class="seller-stats">
-                      ★ {{ item.seller_rating || 5.0 }} ({{ item.seller_reviews_count || 0 }} opiniones) · Responde en ~{{ item.seller_avg_response_minutes || 15 }} min
+                      ★ {{ item.seller_rating || 5.0 }} ({{ item.seller_reviews_count || 0 }} {{ (item.seller_reviews_count || 0) === 1 ? 'opinión' : 'opiniones' }}) · Responde en ~{{ item.seller_avg_response_minutes || 15 }} min
                     </div>
                     <div class="seller-joined">
                       Tasa de respuesta: {{ item.seller_response_rate || 95 }}%
@@ -320,17 +340,17 @@ import { CONDITION_LABELS, Listing, STATUS_LABELS } from '../../core/models';
 
       @if (reportOpen()) {
         <div class="fb-modal-backdrop" (click)="reportOpen.set(false)">
-          <div class="fb-modal report-modal" (click)="$event.stopPropagation()">
+          <div class="fb-modal report-modal" role="dialog" aria-modal="true" aria-label="Reportar posible fraude" (click)="$event.stopPropagation()">
             <div class="rm-head">
               <div class="rm-title">
-                <span class="ms-icon">shield</span>
+                <span class="ms-icon" aria-hidden="true">shield</span>
                 <div>
                   <h3>Reportar posible fraude</h3>
                   <p>PublicStore Guard revisará esta publicación con nuestras políticas.</p>
                 </div>
               </div>
-              <button class="fb-btn-icon" (click)="reportOpen.set(false)">
-                <span class="ms-icon">close</span>
+              <button type="button" class="fb-btn-icon" aria-label="Cerrar reporte" (click)="reportOpen.set(false)">
+                <span class="ms-icon" aria-hidden="true">close</span>
               </button>
             </div>
             <div class="rm-body">
@@ -381,10 +401,10 @@ import { CONDITION_LABELS, Listing, STATUS_LABELS } from '../../core/models';
     .back-btn {
       position: absolute; top: 16px; left: 16px; z-index: 20;
       display: inline-flex; align-items: center; gap: 6px;
-      border: none; border-radius: 999px; padding: 8px 14px;
-      background: rgba(255, 255, 255, 0.16); color: #fff; font-weight: 600; cursor: pointer;
-      backdrop-filter: blur(6px);
-      &:hover { background: rgba(255, 255, 255, 0.28); }
+      border: 1px solid rgba(255, 255, 255, 0.24); border-radius: 999px; padding: 8px 14px;
+      background: rgba(15, 23, 42, 0.82); color: #fff; font-weight: 700; cursor: pointer;
+      backdrop-filter: blur(8px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+      &:hover { background: rgba(15, 23, 42, 0.94); }
     }
     .main-stage {
       flex: 1; width: 100%; display: flex; align-items: center; justify-content: center;
@@ -626,7 +646,9 @@ export class ListingDetailComponent implements OnInit, OnDestroy {
     private router: Router,
     private api: ApiService,
     public auth: AuthService,
-    public state: MarketplaceStateService
+    public state: MarketplaceStateService,
+    private titleSvc: Title,
+    private metaSvc: Meta
   ) {}
 
   ngOnInit() {
@@ -636,12 +658,40 @@ export class ListingDetailComponent implements OnInit, OnDestroy {
     });
   }
 
+  private updateSeoMeta(item: Listing) {
+    const priceText = item.is_free || item.price === 0 ? 'Gratis' : `$${Number(item.price).toLocaleString('es-MX')} ${item.currency || 'MXN'}`;
+    const pageTitle = `${item.title} (${priceText}) · PublicStore`;
+    const desc = (item.description || `${item.title} en ${item.city} — PublicStore · Storeplace`).slice(0, 155);
+    const firstImg = item.images?.[0]?.url || item.cover_image || 'https://publicstore.com.mx/brand/store-icons/playstore-512.png';
+    const fullImg = firstImg.startsWith('http') ? firstImg : `https://publicstore.com.mx${firstImg}`;
+    const pageUrl = `https://publicstore.com.mx/item/${item.id}`;
+
+    this.titleSvc.setTitle(pageTitle);
+    this.metaSvc.updateTag({ name: 'description', content: desc });
+    this.metaSvc.updateTag({ property: 'og:title', content: pageTitle });
+    this.metaSvc.updateTag({ property: 'og:description', content: desc });
+    this.metaSvc.updateTag({ property: 'og:image', content: fullImg });
+    this.metaSvc.updateTag({ property: 'og:url', content: pageUrl });
+  }
+
+  private resetSeoMeta() {
+    const defTitle = 'PublicStore · Storeplace — Compra, vende y anuncia cerca de ti';
+    const defDesc = 'PublicStore · Storeplace: compra, vende y anuncia productos, vehículos, propiedades y servicios locales cerca de ti en México.';
+    this.titleSvc.setTitle(defTitle);
+    this.metaSvc.updateTag({ name: 'description', content: defDesc });
+    this.metaSvc.updateTag({ property: 'og:title', content: defTitle });
+    this.metaSvc.updateTag({ property: 'og:description', content: defDesc });
+    this.metaSvc.updateTag({ property: 'og:image', content: 'https://publicstore.com.mx/brand/store-icons/playstore-512.png' });
+    this.metaSvc.updateTag({ property: 'og:url', content: 'https://publicstore.com.mx/' });
+  }
+
   private loadListing(id: string) {
     this.loading.set(true);
     this.destroyApproxMap();
     this.api.getListingDetail(id, this.state.lat(), this.state.lng()).subscribe({
       next: (res) => {
         this.listing.set(res.listing);
+        this.updateSeoMeta(res.listing);
         this.offerAmount = Math.round((res.listing.price || 0) * 0.9);
         this.activeIndex.set(0);
         this.loading.set(false);
@@ -738,6 +788,7 @@ export class ListingDetailComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.destroyApproxMap();
+    this.resetSeoMeta();
   }
 
   encodeCity(city: string): string {
