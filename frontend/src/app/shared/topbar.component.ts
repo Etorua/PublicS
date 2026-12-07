@@ -1,8 +1,9 @@
 import { Component, ElementRef, HostListener, OnDestroy, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { CommonModule, Location } from '@angular/common';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
+import { filter } from 'rxjs/operators';
 import { AuthService } from '../core/auth.service';
 import { MarketplaceStateService } from '../core/marketplace-state.service';
 import { ApiService } from '../core/api.service';
@@ -16,10 +17,23 @@ import { NotificationItem } from '../core/models';
   standalone: true,
   imports: [CommonModule, RouterLink, FormsModule],
   template: `
-    <header class="topbar">
-      <!-- Izquierda: Logo oficial PublicStore con Cerro de la Campana -->
+    <header class="topbar" [class.compact-mode]="!isFeedRoute()">
+      <!-- Izquierda: Botón Volver en módulos internos + Logo oficial PublicStore -->
       <div class="topbar-left">
-        <a routerLink="/" class="brand" (click)="state.resetFilters()">
+        @if (!isFeedRoute()) {
+          <button
+            type="button"
+            class="topbar-back-btn"
+            (click)="goBack()"
+            aria-label="Volver"
+            title="Volver"
+          >
+            <span class="ms-icon" aria-hidden="true">arrow_back</span>
+            <span>Volver</span>
+          </button>
+        }
+
+        <a routerLink="/" class="brand" (click)="state.resetFilters()" title="Ir a Explorar">
           <img
             src="/brand/publicstore-cerro-emblem.png"
             alt="PublicStore"
@@ -32,37 +46,44 @@ import { NotificationItem } from '../core/models';
         </a>
       </div>
 
-      <!-- Centro: Barra de búsqueda centrada y amplia -->
+      <!-- Centro: Barra de búsqueda (solo en Explorar) o título del módulo activo -->
       <div class="topbar-center">
-        <div class="global-search">
-          <span class="ms-icon search-ico" aria-hidden="true">search</span>
-          <input
-            type="search"
-            aria-label="Buscar artículos, vehículos, propiedades y servicios"
-            placeholder="Buscar artículos, vehículos, propiedades en PublicStore..."
-            [ngModel]="state.searchQuery()"
-            (ngModelChange)="onSearchInput($event)"
-            (keydown.enter)="goHome()"
-          />
-          @if (state.searchQuery()) {
-            <button type="button" class="clear-btn" aria-label="Limpiar búsqueda" (click)="state.searchQuery.set('')">
-              <span class="ms-icon" aria-hidden="true">close</span>
-            </button>
-          }
-          <button
-            type="button"
-            class="search-filter-btn"
-            [class.has-active]="state.activeFiltersCount() > 0"
-            (click)="openFilters()"
-            title="Filtros y categorías"
-            aria-label="Filtros y categorías"
-          >
-            <span class="ms-icon" aria-hidden="true">tune</span>
-            @if (state.activeFiltersCount() > 0) {
-              <span class="sf-badge">{{ state.activeFiltersCount() }}</span>
+        @if (isFeedRoute()) {
+          <div class="global-search">
+            <span class="ms-icon search-ico" aria-hidden="true">search</span>
+            <input
+              type="search"
+              aria-label="Buscar artículos, vehículos, propiedades y servicios"
+              placeholder="Buscar artículos, vehículos, propiedades en PublicStore..."
+              [ngModel]="state.searchQuery()"
+              (ngModelChange)="onSearchInput($event)"
+              (keydown.enter)="goHome()"
+            />
+            @if (state.searchQuery()) {
+              <button type="button" class="clear-btn" aria-label="Limpiar búsqueda" (click)="state.searchQuery.set('')">
+                <span class="ms-icon" aria-hidden="true">close</span>
+              </button>
             }
-          </button>
-        </div>
+            <button
+              type="button"
+              class="search-filter-btn"
+              [class.has-active]="state.activeFiltersCount() > 0"
+              (click)="openFilters()"
+              title="Filtros y categorías"
+              aria-label="Filtros y categorías"
+            >
+              <span class="ms-icon" aria-hidden="true">tune</span>
+              @if (state.activeFiltersCount() > 0) {
+                <span class="sf-badge">{{ state.activeFiltersCount() }}</span>
+              }
+            </button>
+          </div>
+        } @else {
+          <div class="topbar-module-pill">
+            <span class="ms-icon" aria-hidden="true">{{ currentModule().icon }}</span>
+            <span>{{ currentModule().label }}</span>
+          </div>
+        }
       </div>
 
       <!-- Derecha: Instalar App + Ubicación móvil + Perfil -->
@@ -262,6 +283,29 @@ import { NotificationItem } from '../core/models';
       padding: 0 18px; gap: 14px;
     }
     .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .topbar-back-btn {
+      display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+      height: 36px; padding: 0 12px 0 9px; border-radius: 999px;
+      border: 1px solid var(--fb-border); background: var(--fb-bg); color: var(--fb-text);
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      .ms-icon { font-size: 19px; color: var(--fb-blue); }
+      &:hover {
+        background: var(--fb-blue-soft); border-color: rgba(15, 118, 110, 0.35); color: var(--fb-blue);
+      }
+      &:active { transform: scale(0.97); }
+    }
+    .topbar-module-pill {
+      display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+      padding: 6px 14px; border-radius: 999px;
+      background: var(--fb-bg); border: 1px solid var(--fb-border);
+      color: var(--fb-text); font-size: 13.5px; font-weight: 700;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      .ms-icon { font-size: 17px; color: var(--fb-blue); flex-shrink: 0; }
+    }
+    .topbar.compact-mode {
+      grid-template-columns: 1fr auto 1fr;
+    }
     .brand { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
     .brand-cerro-img {
       height: 44px; width: auto; object-fit: contain; display: block;
@@ -605,6 +649,22 @@ import { NotificationItem } from '../core/models';
       .avatar-btn { width: 34px; height: 34px; }
       .loc-mobile-btn { height: 32px; padding: 0 9px; font-size: 12px; max-width: 130px; }
       .notif-panel { width: calc(100vw - 20px); right: 0; }
+
+      .topbar.compact-mode {
+        height: var(--topbar-height);
+        grid-template-columns: auto 1fr auto;
+        grid-template-rows: 1fr;
+        padding: 0 10px;
+        gap: 8px;
+      }
+      .topbar.compact-mode .topbar-left { grid-column: 1; grid-row: 1; gap: 6px; }
+      .topbar.compact-mode .topbar-center { grid-column: 2; grid-row: 1; min-width: 0; justify-content: center; }
+      .topbar.compact-mode .topbar-right { grid-column: 3; grid-row: 1; gap: 6px; }
+      .topbar.compact-mode .brand-text { display: none; }
+      .topbar.compact-mode .brand-cerro-img { height: 32px; }
+      .topbar.compact-mode .loc-mobile-btn { display: none; }
+      .topbar.compact-mode .topbar-back-btn { height: 34px; padding: 0 10px 0 8px; font-size: 12.5px; }
+      .topbar.compact-mode .topbar-module-pill { padding: 5px 11px; font-size: 12.5px; }
     }
     .del-modal {
       max-width: 420px; padding: 20px;
@@ -638,9 +698,12 @@ export class TopbarComponent implements OnDestroy {
   confirmDeleteOpen = signal(false);
   deleting = signal(false);
   recentlyArrivedIds = signal<Set<string>>(new Set());
+  isFeedRoute = signal(true);
+  currentModule = signal<{ icon: string; label: string }>({ icon: 'storefront', label: 'PublicStore' });
 
   private sub = new Subscription();
   private ringTimer: any = null;
+  private internalNavCount = 0;
 
   constructor(
     public auth: AuthService,
@@ -650,8 +713,19 @@ export class TopbarComponent implements OnDestroy {
     private api: ApiService,
     private socket: SocketService,
     private router: Router,
+    private location: Location,
     private elRef: ElementRef
   ) {
+    this.updateRouteState(this.router.url);
+    this.sub.add(
+      this.router.events
+        .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+        .subscribe((e) => {
+          this.internalNavCount++;
+          this.updateRouteState(e.urlAfterRedirects);
+        })
+    );
+
     // Animación de campana y actualización inmediata si llega una notificación en tiempo real
     this.sub.add(
       this.socket.notification$.subscribe((notif) => {
@@ -693,6 +767,41 @@ export class TopbarComponent implements OnDestroy {
 
   goHome() {
     this.router.navigateByUrl('/');
+  }
+
+  goBack() {
+    if (this.internalNavCount > 0 && typeof window !== 'undefined' && window.history.length > 1) {
+      this.location.back();
+      return;
+    }
+    this.router.navigateByUrl('/');
+  }
+
+  private updateRouteState(url: string) {
+    const path = (url || '/').split('?')[0].split('#')[0];
+    const isFeed = path === '/' || path === '';
+    this.isFeedRoute.set(isFeed);
+    this.currentModule.set(this.resolveModuleMeta(path));
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('compact-topbar', !isFeed);
+    }
+  }
+
+  private resolveModuleMeta(path: string): { icon: string; label: string } {
+    if (path.startsWith('/inbox')) return { icon: 'forum', label: 'Chats' };
+    if (path.startsWith('/create')) return { icon: 'add_circle', label: 'Publicar' };
+    if (path.startsWith('/item/')) return { icon: 'storefront', label: 'Publicación' };
+    if (path.startsWith('/saved')) return { icon: 'bookmarks', label: 'Guardados' };
+    if (path.startsWith('/seller/listings')) return { icon: 'grid_view', label: 'Tus anuncios' };
+    if (path.startsWith('/seller/insights')) return { icon: 'analytics', label: 'Estadísticas' };
+    if (path.startsWith('/seller/boosts')) return { icon: 'trending_up', label: 'Impulsos' };
+    if (path.startsWith('/seller/finances')) return { icon: 'account_balance_wallet', label: 'Finanzas' };
+    if (path.startsWith('/settings')) return { icon: 'settings', label: 'Configuración' };
+    if (path.startsWith('/admin')) return { icon: 'admin_panel_settings', label: 'Administración' };
+    if (path.startsWith('/privacidad')) return { icon: 'privacy_tip', label: 'Privacidad' };
+    if (path.startsWith('/terminos')) return { icon: 'gavel', label: 'Términos' };
+    if (path.startsWith('/eliminar-cuenta')) return { icon: 'manage_accounts', label: 'Cuenta' };
+    return { icon: 'storefront', label: 'PublicStore' };
   }
 
   openFilters() {
@@ -892,5 +1001,8 @@ export class TopbarComponent implements OnDestroy {
   ngOnDestroy() {
     this.sub.unsubscribe();
     if (this.ringTimer) clearTimeout(this.ringTimer);
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.remove('compact-topbar');
+    }
   }
 }

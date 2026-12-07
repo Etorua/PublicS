@@ -36,6 +36,9 @@
   :root {
     --topbar-height: 106px;
   }
+  :root.compact-topbar {
+    --topbar-height: 58px;
+  }
 }
 
 html.dark-theme,
