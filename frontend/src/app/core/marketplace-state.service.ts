@@ -39,6 +39,7 @@ export class MarketplaceStateService {
   radiusKm = signal<number>(0); // 0 = Todo el país / Sin límite
   locationSource = signal<'default' | 'gps' | 'manual'>('default');
   locatingGps = signal<boolean>(false);
+  autoGpsEnabled = signal<boolean>(localStorage.getItem('publicstore_auto_gps') !== 'false');
   locationPromptDismissed = signal<boolean>(
     localStorage.getItem(PROMPT_DISMISSED_KEY) === 'true'
   );
@@ -194,7 +195,25 @@ export class MarketplaceStateService {
     }
   }
 
+  setAutoGpsEnabled(enabled: boolean) {
+    this.autoGpsEnabled.set(enabled);
+    localStorage.setItem('publicstore_auto_gps', String(enabled));
+    if (!enabled) {
+      this.dismissLocationPrompt();
+      if (this.locationSource() === 'gps') {
+        this.setLocation(this.city(), this.lat(), this.lng(), this.radiusKm(), 'manual', this.neighborhood());
+      }
+    } else {
+      localStorage.removeItem(PROMPT_DISMISSED_KEY);
+      this.locationPromptDismissed.set(false);
+      this.detectCurrentLocation(true, false);
+    }
+  }
+
   async requestInitialLocationOnce() {
+    if (!this.autoGpsEnabled()) {
+      return;
+    }
     // Si ya eligió manualmente o ya otorgó GPS real antes, solo refrescar si ya tenía permiso
     if (this.locationSource() === 'manual' || this.locationPromptDismissed()) {
       return;

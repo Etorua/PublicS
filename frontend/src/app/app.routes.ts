@@ -10,6 +10,7 @@ import { BoostCampaignsComponent } from './features/seller-dashboard/boost-campa
 import { SellerFinancesComponent } from './features/seller-dashboard/seller-finances.component';
 import { AdminDashboardComponent } from './features/admin/admin-dashboard.component';
 import { LegalPagesComponent } from './features/legal/legal-pages.component';
+import { SettingsComponent } from './features/settings/settings.component';
 
 export const routes: Routes = [
   { path: '', component: FeedComponent },
@@ -22,6 +23,7 @@ export const routes: Routes = [
   { path: 'seller/boosts', component: BoostCampaignsComponent },
   { path: 'seller/finances', component: SellerFinancesComponent },
   { path: 'admin', component: AdminDashboardComponent },
+  { path: 'settings', component: SettingsComponent },
   { path: 'privacidad', component: LegalPagesComponent, data: { mode: 'privacy' } },
   { path: 'terminos', component: LegalPagesComponent, data: { mode: 'terms' } },
   { path: 'eliminar-cuenta', component: LegalPagesComponent, data: { mode: 'delete' } },

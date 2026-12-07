@@ -13,6 +13,7 @@ import {
   savePushSubscription,
   removePushSubscription,
   sendWebPushToUser,
+  normalizeNotificationPrefs,
 } from '../utils/webPush';
 
 const router = Router();
@@ -1050,13 +1051,41 @@ router.post('/push/test', requireAuth, async (req: AuthRequest, res: Response) =
   try {
     const result = await sendWebPushToUser(req.user!.id, {
       title: 'PublicStore · Notificaciones activas',
-      body: 'Recibirás avisos al instante de mensajes, ofertas, calificaciones, pagos y seguridad.',
-      link: '/inbox',
+      body: 'Recibirás avisos al instante según tus preferencias en Configuración.',
+      link: '/settings',
       type: 'system',
+      force: true,
     });
     res.json({ ok: result.sent > 0, ...result });
   } catch {
     res.status(500).json({ error: 'No se pudo enviar la notificación de prueba.' });
+  }
+});
+
+router.get('/push/preferences', requireAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const r = await query('SELECT notification_prefs FROM users WHERE id = $1', [req.user!.id]);
+    res.json({ preferences: normalizeNotificationPrefs(r.rows[0]?.notification_prefs) });
+  } catch {
+    res.status(500).json({ error: 'No se pudieron cargar las preferencias de notificación.' });
+  }
+});
+
+router.put('/push/preferences', requireAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const currentRes = await query('SELECT notification_prefs FROM users WHERE id = $1', [req.user!.id]);
+    const merged = normalizeNotificationPrefs({
+      ...(currentRes.rows[0]?.notification_prefs || {}),
+      ...(req.body || {}),
+    });
+    await query('UPDATE users SET notification_prefs = $1::jsonb WHERE id = $2', [
+      JSON.stringify(merged),
+      req.user!.id,
+    ]);
+    emitUserSync(req.user!.id, { scope: 'profile' });
+    res.json({ preferences: merged });
+  } catch {
+    res.status(500).json({ error: 'No se pudieron guardar las preferencias de notificación.' });
   }
 });
 

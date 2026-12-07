@@ -2,6 +2,14 @@ import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
+export interface PushPrefs {
+  message: boolean;
+  offer: boolean;
+  review: boolean;
+  boost_active: boolean;
+  system: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PushNotificationsService {
   readonly isNativeCapacitor = Boolean((globalThis as any)?.Capacitor?.isNativePlatform?.());
@@ -18,6 +26,13 @@ export class PushNotificationsService {
   permission = signal<NotificationPermission>('default');
   subscribed = signal<boolean>(false);
   busy = signal<boolean>(false);
+  prefs = signal<PushPrefs>({
+    message: true,
+    offer: true,
+    review: true,
+    boost_active: true,
+    system: true,
+  });
 
   private vapidPublicKey: string | null = null;
 
@@ -48,6 +63,9 @@ export class PushNotificationsService {
 
   async syncState(isLoggedIn: boolean) {
     this.detectSupport();
+    if (isLoggedIn) {
+      this.loadPreferences();
+    }
     if (!this.supported()) return;
 
     try {
@@ -177,6 +195,37 @@ export class PushNotificationsService {
       this.subscribed.set(false);
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  async loadPreferences(): Promise<void> {
+    try {
+      const res = await firstValueFrom(
+        this.http.get<{ preferences: PushPrefs }>('/api/auth/push/preferences')
+      );
+      if (res?.preferences) {
+        this.prefs.set(res.preferences);
+      }
+    } catch {
+      // Mantener valores actuales
+    }
+  }
+
+  async setPreference(key: keyof PushPrefs, value: boolean): Promise<boolean> {
+    const prev = this.prefs();
+    const next: PushPrefs = { ...prev, [key]: value };
+    this.prefs.set(next);
+    try {
+      const res = await firstValueFrom(
+        this.http.put<{ preferences: PushPrefs }>('/api/auth/push/preferences', { [key]: value })
+      );
+      if (res?.preferences) {
+        this.prefs.set(res.preferences);
+      }
+      return true;
+    } catch {
+      this.prefs.set(prev);
+      return false;
     }
   }
 

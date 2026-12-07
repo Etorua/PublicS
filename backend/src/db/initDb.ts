@@ -56,7 +56,8 @@ async function applyMigrations(client: Client) {
       ADD COLUMN IF NOT EXISTS phone VARCHAR(30) DEFAULT '',
       ADD COLUMN IF NOT EXISTS address TEXT DEFAULT '',
       ADD COLUMN IF NOT EXISTS role VARCHAR(24) NOT NULL DEFAULT 'user',
-      ADD COLUMN IF NOT EXISTS is_suspended BOOLEAN NOT NULL DEFAULT FALSE;
+      ADD COLUMN IF NOT EXISTS is_suspended BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN IF NOT EXISTS notification_prefs JSONB NOT NULL DEFAULT '{"message":true,"offer":true,"review":true,"boost_active":true,"system":true}'::jsonb;
 
     ALTER TABLE listings
       ADD COLUMN IF NOT EXISTS sold_to_buyer_id UUID REFERENCES users(id) ON DELETE SET NULL,

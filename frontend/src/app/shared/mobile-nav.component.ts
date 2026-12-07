@@ -215,35 +215,12 @@ import { NotificationItem } from '../core/models';
               }
             </button>
 
-            @if (push.supported() || push.needsIosHomeScreen()) {
-              <button
-                type="button"
-                class="sheet-row row-between"
-                [disabled]="push.busy()"
-                (click)="togglePush()"
-              >
-                <span class="sheet-row-left">
-                  <span class="ms-icon" aria-hidden="true">{{ push.subscribed() ? 'notifications_on' : 'notification_add' }}</span>
-                  <span>Notificaciones Push en celular</span>
-                </span>
-                <span class="theme-pill" [class.push-on]="push.subscribed()">
-                  {{ push.busy() ? '...' : (push.subscribed() ? 'Activas ✓' : 'Activar') }}
-                </span>
-              </button>
-              @if (push.subscribed()) {
-                <button type="button" class="sheet-row row-between" (click)="testPush()">
-                  <span class="sheet-row-left">
-                    <span class="ms-icon" aria-hidden="true">send_to_mobile</span>
-                    <span>Enviar notificación de prueba</span>
-                  </span>
-                  <span class="ms-icon row-chevron" aria-hidden="true">chevron_right</span>
-                </button>
-              }
-            }
-
-            <button type="button" class="sheet-row" (click)="openLegal()">
-              <span class="ms-icon">gavel</span>
-              <span>Aviso legal, privacidad y políticas</span>
+            <button type="button" class="sheet-row row-between" (click)="navTo('/settings')">
+              <span class="sheet-row-left">
+                <span class="ms-icon" aria-hidden="true">settings</span>
+                <span>Configuración</span>
+              </span>
+              <span class="ms-icon row-chevron" aria-hidden="true">chevron_right</span>
             </button>
 
             <hr class="sheet-divider" />
@@ -252,13 +229,6 @@ import { NotificationItem } from '../core/models';
               <span class="ms-icon">logout</span>
               <span>Cerrar sesión</span>
             </button>
-
-            @if (auth.user()?.role !== 'super_admin') {
-              <button type="button" class="sheet-row danger-row" (click)="openDeleteAccount()">
-                <span class="ms-icon">delete_forever</span>
-                <span>Eliminar mi cuenta</span>
-              </button>
-            }
           </div>
         </div>
       </div>

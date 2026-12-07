@@ -155,25 +155,8 @@ import { NotificationItem } from '../core/models';
                   }
                 </button>
 
-                @if (push.supported()) {
-                  <button type="button" class="pm-item pm-between" [disabled]="push.busy()" (click)="togglePush($event)">
-                    <span class="pm-left">
-                      <span class="ms-icon" aria-hidden="true">{{ push.subscribed() ? 'notifications_on' : 'notification_add' }}</span>
-                      <span>Notificaciones Push</span>
-                    </span>
-                    <span class="pm-theme-tag" [class.push-on]="push.subscribed()">
-                      {{ push.busy() ? '...' : (push.subscribed() ? 'Activas ✓' : 'Activar') }}
-                    </span>
-                  </button>
-                  @if (push.subscribed()) {
-                    <button type="button" class="pm-item" (click)="testPush($event)">
-                      <span class="ms-icon" aria-hidden="true">send_to_mobile</span> Enviar notificación de prueba
-                    </button>
-                  }
-                }
-
-                <button type="button" class="pm-item" (click)="openLegal($event)">
-                  <span class="ms-icon">gavel</span> Aviso legal, privacidad y políticas
+                <button type="button" class="pm-item" (click)="openSettings($event)">
+                  <span class="ms-icon" aria-hidden="true">settings</span> Configuración
                 </button>
 
                 <hr />
@@ -181,11 +164,6 @@ import { NotificationItem } from '../core/models';
                 <button type="button" class="pm-item" (click)="logout()">
                   <span class="ms-icon">logout</span> Cerrar sesión
                 </button>
-                @if (auth.user()?.role !== 'super_admin') {
-                  <button type="button" class="pm-item danger" (click)="openDeleteAccount($event)">
-                    <span class="ms-icon">delete_forever</span> Eliminar mi cuenta
-                  </button>
-                }
               </div>
             }
 
@@ -841,6 +819,13 @@ export class TopbarComponent implements OnDestroy {
     this.profileOpen.set(false);
     this.notifOpen.set(false);
     this.auth.openProfileModal();
+  }
+
+  openSettings(event: MouseEvent) {
+    event.stopPropagation();
+    this.profileOpen.set(false);
+    this.notifOpen.set(false);
+    this.router.navigateByUrl('/settings');
   }
 
   openLegal(event: MouseEvent) {

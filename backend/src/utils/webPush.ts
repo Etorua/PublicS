@@ -1,7 +1,7 @@
 import webpush from 'web-push';
 import { query } from '../config/db';
 
-// Asegurar tabla de suscripciones Web Push (iPhone PWA, Android PWA y Web)
+// Asegurar tabla de suscripciones Web Push y columna de preferencias por categoría
 query(`
   CREATE TABLE IF NOT EXISTS push_subscriptions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -14,7 +14,36 @@ query(`
     updated_at TIMESTAMPTZ DEFAULT NOW()
   );
   CREATE INDEX IF NOT EXISTS idx_push_subs_user ON push_subscriptions(user_id);
+  ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS notification_prefs JSONB NOT NULL DEFAULT '{"message":true,"offer":true,"review":true,"boost_active":true,"system":true}'::jsonb;
 `).catch(() => {});
+
+export interface NotificationPrefs {
+  message: boolean;
+  offer: boolean;
+  review: boolean;
+  boost_active: boolean;
+  system: boolean;
+}
+
+export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
+  message: true,
+  offer: true,
+  review: true,
+  boost_active: true,
+  system: true,
+};
+
+export function normalizeNotificationPrefs(raw: any): NotificationPrefs {
+  const obj = raw && typeof raw === 'object' ? raw : {};
+  return {
+    message: obj.message !== false,
+    offer: obj.offer !== false,
+    review: obj.review !== false,
+    boost_active: obj.boost_active !== false,
+    system: obj.system !== false,
+  };
+}
 
 let vapidInitialized = false;
 
@@ -86,10 +115,21 @@ export async function sendWebPushToUser(
     link?: string;
     type?: string;
     tag?: string;
+    force?: boolean;
   }
 ): Promise<{ sent: number; failed: number }> {
   if (!ensureVapidConfigured()) {
     return { sent: 0, failed: 0 };
+  }
+
+  // Respetar los interruptores de notificación del usuario (salvo envío de prueba explícito)
+  if (!payload.force && payload.type) {
+    const prefRes = await query('SELECT notification_prefs FROM users WHERE id = $1', [userId]);
+    const prefs = normalizeNotificationPrefs(prefRes.rows[0]?.notification_prefs);
+    const key = payload.type as keyof NotificationPrefs;
+    if (key in prefs && prefs[key] === false) {
+      return { sent: 0, failed: 0 };
+    }
   }
 
   const res = await query(
