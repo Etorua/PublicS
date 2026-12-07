@@ -5,6 +5,7 @@ import { AuthService } from '../core/auth.service';
 import { MarketplaceStateService } from '../core/marketplace-state.service';
 import { ApiService } from '../core/api.service';
 import { PwaInstallService } from '../core/pwa-install.service';
+import { PushNotificationsService } from '../core/push-notifications.service';
 import { NotificationItem } from '../core/models';
 
 @Component({
@@ -213,6 +214,32 @@ import { NotificationItem } from '../core/models';
                 <span class="ms-icon row-chevron">chevron_right</span>
               }
             </button>
+
+            @if (push.supported() || push.needsIosHomeScreen()) {
+              <button
+                type="button"
+                class="sheet-row row-between"
+                [disabled]="push.busy()"
+                (click)="togglePush()"
+              >
+                <span class="sheet-row-left">
+                  <span class="ms-icon" aria-hidden="true">{{ push.subscribed() ? 'notifications_on' : 'notification_add' }}</span>
+                  <span>Notificaciones Push en celular</span>
+                </span>
+                <span class="theme-pill" [class.push-on]="push.subscribed()">
+                  {{ push.busy() ? '...' : (push.subscribed() ? 'Activas ✓' : 'Activar') }}
+                </span>
+              </button>
+              @if (push.subscribed()) {
+                <button type="button" class="sheet-row row-between" (click)="testPush()">
+                  <span class="sheet-row-left">
+                    <span class="ms-icon" aria-hidden="true">send_to_mobile</span>
+                    <span>Enviar notificación de prueba</span>
+                  </span>
+                  <span class="ms-icon row-chevron" aria-hidden="true">chevron_right</span>
+                </button>
+              }
+            }
 
             <button type="button" class="sheet-row" (click)="openLegal()">
               <span class="ms-icon">gavel</span>
@@ -441,6 +468,7 @@ import { NotificationItem } from '../core/models';
     .theme-pill {
       font-size: 11.5px; font-weight: 700; color: var(--fb-blue);
       background: var(--fb-blue-soft); padding: 3px 10px; border-radius: 999px;
+      &.push-on { background: var(--fb-green-soft); color: var(--fb-green); }
     }
     .notif-pill {
       min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
@@ -593,6 +621,7 @@ export class MobileNavComponent {
     public auth: AuthService,
     public state: MarketplaceStateService,
     public pwa: PwaInstallService,
+    public push: PushNotificationsService,
     private api: ApiService,
     private router: Router
   ) {}
@@ -600,6 +629,30 @@ export class MobileNavComponent {
   installApp() {
     this.closeSheet();
     this.pwa.triggerInstall();
+  }
+
+  async togglePush() {
+    if (this.push.needsIosHomeScreen()) {
+      this.closeSheet();
+      this.pwa.triggerInstall();
+      this.state.showToast('En iPhone primero agrega PublicStore a inicio y luego activa las notificaciones.', 'info');
+      return;
+    }
+    if (this.push.subscribed()) {
+      await this.push.disablePush();
+      this.state.showToast('Notificaciones Push desactivadas en este dispositivo.', 'info');
+    } else {
+      const res = await this.push.enablePush();
+      this.state.showToast(res.message, res.ok ? 'success' : 'info');
+    }
+  }
+
+  async testPush() {
+    const ok = await this.push.sendTestPush();
+    this.state.showToast(
+      ok ? 'Notificación de prueba enviada a tu dispositivo.' : 'No se pudo enviar la prueba. Revisa los permisos.',
+      ok ? 'success' : 'error'
+    );
   }
 
   isRoute(path: string): boolean {
@@ -714,6 +767,7 @@ export class MobileNavComponent {
 
   logout() {
     this.closeSheet();
+    this.push.disablePush();
     this.auth.logout();
     this.state.unreadMessagesCount.set(0);
     this.state.unreadNotificationsCount.set(0);

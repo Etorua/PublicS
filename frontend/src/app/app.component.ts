@@ -16,6 +16,7 @@ import { AuthService } from './core/auth.service';
 import { SocketService } from './core/socket.service';
 import { MarketplaceStateService } from './core/marketplace-state.service';
 import { PwaInstallService } from './core/pwa-install.service';
+import { PushNotificationsService } from './core/push-notifications.service';
 
 @Component({
   selector: 'app-root',
@@ -262,7 +263,8 @@ export class AppComponent implements OnInit {
     private auth: AuthService,
     private socket: SocketService,
     public state: MarketplaceStateService,
-    public pwa: PwaInstallService
+    public pwa: PwaInstallService,
+    public push: PushNotificationsService
   ) {
     // Mantener Socket.IO conectado siempre (invitados para catálogo en vivo, autenticados también para chats y cuenta)
     effect(() => {
@@ -271,6 +273,7 @@ export class AppComponent implements OnInit {
       if (logged && token) {
         this.socket.connect(token);
         this.syncUserBadges();
+        this.push.syncState(true);
       } else {
         this.socket.connect(null);
       }

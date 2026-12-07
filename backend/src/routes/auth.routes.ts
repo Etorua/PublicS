@@ -8,6 +8,12 @@ import { uploadAvatar } from '../config/upload';
 import { emitNotificationSync, createAndEmitNotification, emitUserSync } from '../sockets/chat.socket';
 import { authRateLimiter, logSecurityAudit } from '../middleware/security';
 import { sendPasswordResetEmail } from '../utils/mailer';
+import {
+  getVapidPublicKey,
+  savePushSubscription,
+  removePushSubscription,
+  sendWebPushToUser,
+} from '../utils/webPush';
 
 const router = Router();
 
@@ -993,6 +999,64 @@ router.delete('/notifications', requireAuth, async (req: AuthRequest, res: Respo
     res.json({ ok: true });
   } catch {
     res.status(500).json({ error: 'No se pudieron limpiar las notificaciones.' });
+  }
+});
+
+// ============================================================================
+// Web Push Notifications (iPhone PWA, Android PWA y Navegadores Web)
+// ============================================================================
+router.get('/push/vapid-key', (_req, res: Response) => {
+  const publicKey = getVapidPublicKey();
+  res.json({ enabled: Boolean(publicKey), publicKey });
+});
+
+router.post('/push/subscribe', requireAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const endpoint = String(req.body?.endpoint || '').trim();
+    const p256dh = String(req.body?.keys?.p256dh || '').trim();
+    const authKey = String(req.body?.keys?.auth || '').trim();
+
+    if (!endpoint.startsWith('https://') || !p256dh || !authKey) {
+      res.status(400).json({ error: 'Suscripción push inválida.' });
+      return;
+    }
+
+    await savePushSubscription({
+      userId: req.user!.id,
+      endpoint,
+      p256dh,
+      auth: authKey,
+      userAgent: String(req.headers['user-agent'] || ''),
+    });
+
+    res.json({ ok: true, message: 'Notificaciones Push activadas en este dispositivo.' });
+  } catch (err) {
+    console.error('Error en POST /push/subscribe:', err);
+    res.status(500).json({ error: 'No se pudo activar las notificaciones Push.' });
+  }
+});
+
+router.delete('/push/subscribe', requireAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const endpoint = req.body?.endpoint ? String(req.body.endpoint).trim() : undefined;
+    await removePushSubscription(req.user!.id, endpoint);
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ error: 'No se pudo desactivar las notificaciones Push.' });
+  }
+});
+
+router.post('/push/test', requireAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const result = await sendWebPushToUser(req.user!.id, {
+      title: 'PublicStore · Notificaciones activas',
+      body: 'Recibirás avisos al instante de mensajes, ofertas, calificaciones, pagos y seguridad.',
+      link: '/inbox',
+      type: 'system',
+    });
+    res.json({ ok: result.sent > 0, ...result });
+  } catch {
+    res.status(500).json({ error: 'No se pudo enviar la notificación de prueba.' });
   }
 });
 

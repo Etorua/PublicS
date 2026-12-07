@@ -2,6 +2,7 @@ import { Server as HttpServer } from 'http';
 import { Server as SocketIOServer, Socket } from 'socket.io';
 import { verifyToken, AuthUser } from '../middleware/auth';
 import { query } from '../config/db';
+import { sendWebPushToUser } from '../utils/webPush';
 
 let ioInstance: SocketIOServer | null = null;
 const onlineUsers = new Map<string, Set<string>>(); // userId -> Set<socketId>
@@ -199,6 +200,14 @@ export async function createAndEmitNotification(params: {
   if (ioInstance && notif) {
     ioInstance.to(`user:${params.userId}`).emit('notification:new', notif);
   }
+  // Enviar notificación Push nativa (Web, iPhone PWA y Android PWA) en segundo plano
+  sendWebPushToUser(params.userId, {
+    title: params.title,
+    body: params.body,
+    link: params.link || '/',
+    type: params.type,
+    tag: `ps-${params.type}-${Date.now()}`,
+  }).catch(() => {});
   return notif;
 }
 

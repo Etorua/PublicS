@@ -8,6 +8,7 @@ import { MarketplaceStateService } from '../core/marketplace-state.service';
 import { ApiService } from '../core/api.service';
 import { SocketService } from '../core/socket.service';
 import { PwaInstallService } from '../core/pwa-install.service';
+import { PushNotificationsService } from '../core/push-notifications.service';
 import { NotificationItem } from '../core/models';
 
 @Component({
@@ -153,6 +154,23 @@ import { NotificationItem } from '../core/models';
                     <span class="pm-pill">{{ state.unreadNotificationsCount() > 99 ? '99+' : state.unreadNotificationsCount() }}</span>
                   }
                 </button>
+
+                @if (push.supported()) {
+                  <button type="button" class="pm-item pm-between" [disabled]="push.busy()" (click)="togglePush($event)">
+                    <span class="pm-left">
+                      <span class="ms-icon" aria-hidden="true">{{ push.subscribed() ? 'notifications_on' : 'notification_add' }}</span>
+                      <span>Notificaciones Push</span>
+                    </span>
+                    <span class="pm-theme-tag" [class.push-on]="push.subscribed()">
+                      {{ push.busy() ? '...' : (push.subscribed() ? 'Activas ✓' : 'Activar') }}
+                    </span>
+                  </button>
+                  @if (push.subscribed()) {
+                    <button type="button" class="pm-item" (click)="testPush($event)">
+                      <span class="ms-icon" aria-hidden="true">send_to_mobile</span> Enviar notificación de prueba
+                    </button>
+                  }
+                }
 
                 <button type="button" class="pm-item" (click)="openLegal($event)">
                   <span class="ms-icon">gavel</span> Aviso legal, privacidad y políticas
@@ -566,6 +584,7 @@ import { NotificationItem } from '../core/models';
     .pm-theme-tag {
       font-size: 11.5px; font-weight: 700; color: var(--fb-blue);
       background: var(--fb-blue-soft); padding: 2px 8px; border-radius: 999px;
+      &.push-on { background: var(--fb-green-soft); color: var(--fb-green); }
     }
     hr { border: none; border-top: 1px solid var(--fb-border); margin: 6px 0; }
     .loc-mobile-btn {
@@ -649,6 +668,7 @@ export class TopbarComponent implements OnDestroy {
     public auth: AuthService,
     public state: MarketplaceStateService,
     public pwa: PwaInstallService,
+    public push: PushNotificationsService,
     private api: ApiService,
     private socket: SocketService,
     private router: Router,
@@ -852,9 +872,30 @@ export class TopbarComponent implements OnDestroy {
     });
   }
 
+  async togglePush(event: MouseEvent) {
+    event.stopPropagation();
+    if (this.push.subscribed()) {
+      await this.push.disablePush();
+      this.state.showToast('Notificaciones Push desactivadas en este navegador.', 'info');
+    } else {
+      const res = await this.push.enablePush();
+      this.state.showToast(res.message, res.ok ? 'success' : 'info');
+    }
+  }
+
+  async testPush(event: MouseEvent) {
+    event.stopPropagation();
+    const ok = await this.push.sendTestPush();
+    this.state.showToast(
+      ok ? 'Notificación de prueba enviada.' : 'No se pudo enviar la notificación de prueba.',
+      ok ? 'success' : 'error'
+    );
+  }
+
   logout() {
     this.profileOpen.set(false);
     this.notifOpen.set(false);
+    this.push.disablePush();
     this.auth.logout();
     this.state.unreadMessagesCount.set(0);
     this.state.unreadNotificationsCount.set(0);

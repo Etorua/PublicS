@@ -413,6 +413,18 @@ router.patch('/messages/:messageId/offer', requireAuth, async (req: AuthRequest,
       content: decryptChatText(updated.rows[0].content),
     };
     emitOfferUpdate(msg.conversation_id, msg.buyer_id, msg.seller_id, decryptedUpdated);
+
+    const offerTargetUserId = msg.sender_id === req.user!.id
+      ? (msg.buyer_id === req.user!.id ? msg.seller_id : msg.buyer_id)
+      : msg.sender_id;
+    await createAndEmitNotification({
+      userId: offerTargetUserId,
+      type: 'offer',
+      title: action === 'accepted' ? '¡Tu oferta fue aceptada!' : 'Oferta rechazada',
+      body: `${req.user!.name} ${action === 'accepted' ? 'aceptó' : 'rechazó'} tu oferta de $${Number(msg.offer_amount).toLocaleString('es-MX')} MXN.`,
+      link: `/inbox?conv=${msg.conversation_id}`,
+    }).catch(() => {});
+
     res.json({ message: decryptedUpdated });
   } catch (err) {
     console.error('Error en PATCH /messages/:id/offer:', err);
