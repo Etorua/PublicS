@@ -1,7 +1,7 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Subscription } from 'rxjs';
 import { ApiService } from '../../core/api.service';
@@ -25,7 +25,7 @@ import { SoldModalComponent, SoldTarget } from '../../shared/sold-modal.componen
           <button class="fb-btn fb-btn-primary" (click)="auth.openAuthModal('login')">Iniciar sesión</button>
         </div>
       } @else {
-        <div class="inbox-grid">
+        <div class="inbox-grid" [class.has-active]="!!activeConv()">
           <!-- Lista de conversaciones -->
           <div class="conv-col" (click)="openMenuConvId.set(null)">
             <div class="conv-head">
@@ -154,6 +154,9 @@ import { SoldModalComponent, SoldTarget } from '../../shared/sold-modal.componen
               <!-- Cabecera limpia del chat -->
               <div class="chat-header">
                 <div class="ch-left">
+                  <button type="button" class="ch-back-btn" (click)="backToList()" aria-label="Volver a chats" title="Volver a chats">
+                    <span class="ms-icon" aria-hidden="true">arrow_back</span>
+                  </button>
                   <div class="ch-avatar-wrap">
                     <img [src]="counterpartAvatar(conv)" alt="" />
                     @if (socket.isUserOnline(counterpartId(conv))) {
@@ -186,6 +189,7 @@ import { SoldModalComponent, SoldTarget } from '../../shared/sold-modal.componen
                     type="button"
                     class="ch-rate-btn"
                     [class.rated]="!!conv.my_review_rating"
+                    [title]="isSeller(conv) ? 'Calificar comprador' : 'Calificar vendedor'"
                     (click)="openReviewModal(conv)"
                   >
                     <span class="ms-icon">star</span>
@@ -869,13 +873,46 @@ import { SoldModalComponent, SoldTarget } from '../../shared/sold-modal.componen
     .rm-textarea { resize: vertical; min-height: 74px; font-family: inherit; margin-bottom: 14px; }
     .rm-foot { display: flex; justify-content: flex-end; gap: 8px; }
 
+    .ch-back-btn { display: none; }
+
+    /* Móvil: lista de chats a pantalla completa; al tocar un chat se abre la conversación completa */
     @media (max-width: 900px) {
-      .inbox-grid { grid-template-columns: 1fr; }
-      .conv-col { max-height: 260px; border-right: none; border-bottom: 1px solid var(--fb-border); }
-      .composer-wrap { padding-right: 16px; }
-      .chat-header { flex-wrap: wrap; gap: 8px; }
-      .ch-actions { width: 100%; }
-      .ch-rate-btn { width: 100%; justify-content: center; }
+      .inbox-shell {
+        height: calc(100vh - var(--topbar-height) - 74px - env(safe-area-inset-bottom, 0px));
+        height: calc(100dvh - var(--topbar-height) - 74px - env(safe-area-inset-bottom, 0px));
+      }
+      .inbox-grid { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr); }
+      .conv-col { max-height: none; min-height: 0; border-right: none; border-bottom: none; }
+      .chat-col { min-height: 0; }
+      .inbox-grid.has-active .conv-col { display: none; }
+      .inbox-grid:not(.has-active) .chat-col { display: none; }
+
+      .ch-back-btn {
+        display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        width: 38px; height: 38px; border-radius: 50%; border: none; cursor: pointer;
+        background: transparent; color: var(--fb-text); margin-left: -6px;
+        .ms-icon { font-size: 24px; }
+        &:active { background: var(--fb-surface-hover); }
+      }
+      .chat-header { flex-wrap: nowrap; gap: 8px; padding: 8px 10px; }
+      .ch-left { flex: 1; min-width: 0; gap: 8px; }
+      .ch-meta { flex: 1; min-width: 0; }
+      .ch-avatar-wrap { width: 38px; height: 38px; img { width: 38px; height: 38px; } }
+      .ch-user { font-size: 14.5px; }
+      .ch-status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ch-actions { width: auto; }
+      .ch-rate-btn {
+        padding: 7px; border-radius: 50%;
+        span:not(.ms-icon) { display: none; }
+        .ms-icon { font-size: 19px; }
+      }
+      .chat-security-bar {
+        flex-wrap: nowrap; padding: 5px 12px; font-size: 11.5px;
+        .csb-sep, .csb-text { display: none; }
+      }
+      .messages-area { padding: 14px 12px; }
+      .msg-row { max-width: 86%; }
+      .composer-wrap { padding: 8px 10px 10px; }
     }
   `]
 })
@@ -919,8 +956,27 @@ export class InboxComponent implements OnInit, OnDestroy {
     public socket: SocketService,
     public state: MarketplaceStateService,
     private sanitizer: DomSanitizer,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private router: Router
   ) {}
+
+  /** Pantallas de celular: lista y conversación se muestran por separado */
+  private isMobile(): boolean {
+    return typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches;
+  }
+
+  /** Móvil: regresar de la conversación a la lista de chats */
+  backToList() {
+    const curr = this.activeConv();
+    if (curr) this.socket.leaveConversation(curr.id);
+    this.activeConv.set(null);
+    this.messages.set([]);
+    this.activePanel.set(null);
+    this.typingUser.set(null);
+    if (this.route.snapshot.queryParamMap.get('conv')) {
+      this.router.navigate([], { relativeTo: this.route, queryParams: { conv: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
+  }
 
   ngOnInit() {
     if (!this.auth.isLoggedIn()) return;
@@ -1038,7 +1094,7 @@ export class InboxComponent implements OnInit, OnDestroy {
           const visible = res.conversations.filter((c) => Boolean(c.is_archived) === this.showArchived());
           const match = targetId
             ? res.conversations.find((c) => c.id === targetId)
-            : this.activeConv() || visible[0];
+            : this.activeConv() || (this.isMobile() ? undefined : visible[0]);
           if (match) {
             this.selectConversation(match);
           } else {
@@ -1084,7 +1140,7 @@ export class InboxComponent implements OnInit, OnDestroy {
         this.conversations.update((list) => list.filter((c) => c.id !== conv.id));
         if (this.activeConv()?.id === conv.id) {
           this.socket.leaveConversation(conv.id);
-          const next = this.conversations()[0] || null;
+          const next = this.isMobile() ? null : this.conversations()[0] || null;
           if (next) this.selectConversation(next);
           else {
             this.activeConv.set(null);
