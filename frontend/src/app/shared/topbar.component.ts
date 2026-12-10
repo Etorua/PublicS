@@ -18,9 +18,21 @@ import { NotificationItem } from '../core/models';
   imports: [CommonModule, RouterLink, FormsModule],
   template: `
     <header class="topbar" [class.compact-mode]="!isFeedRoute()">
-      <!-- Izquierda: Botón Volver en módulos internos + Logo oficial PublicStore -->
+      <!-- Izquierda: Logo oficial en Explorar, o botón Volver en módulos internos -->
       <div class="topbar-left">
-        @if (!isFeedRoute()) {
+        @if (isFeedRoute()) {
+          <a routerLink="/" class="brand" (click)="state.resetFilters()" title="Ir a Explorar">
+            <img
+              src="/brand/publicstore-cerro-emblem.png"
+              alt="PublicStore"
+              class="brand-cerro-img"
+            />
+            <div class="brand-text">
+              <span class="brand-name">PublicStore</span>
+              <span class="brand-sub">STOREPLACE</span>
+            </div>
+          </a>
+        } @else {
           <button
             type="button"
             class="topbar-back-btn"
@@ -32,21 +44,9 @@ import { NotificationItem } from '../core/models';
             <span>Volver</span>
           </button>
         }
-
-        <a routerLink="/" class="brand" (click)="state.resetFilters()" title="Ir a Explorar">
-          <img
-            src="/brand/publicstore-cerro-emblem.png"
-            alt="PublicStore"
-            class="brand-cerro-img"
-          />
-          <div class="brand-text">
-            <span class="brand-name">PublicStore</span>
-            <span class="brand-sub">STOREPLACE</span>
-          </div>
-        </a>
       </div>
 
-      <!-- Centro: Barra de búsqueda (solo en Explorar) o título del módulo activo -->
+      <!-- Centro: Barra de búsqueda (en Explorar) o Logo PublicStore centrado (en otros módulos) -->
       <div class="topbar-center">
         @if (isFeedRoute()) {
           <div class="global-search">
@@ -79,10 +79,17 @@ import { NotificationItem } from '../core/models';
             </button>
           </div>
         } @else {
-          <div class="topbar-module-pill">
-            <span class="ms-icon" aria-hidden="true">{{ currentModule().icon }}</span>
-            <span>{{ currentModule().label }}</span>
-          </div>
+          <a routerLink="/" class="brand brand-centered" (click)="state.resetFilters()" title="Ir a Explorar">
+            <img
+              src="/brand/publicstore-cerro-emblem.png"
+              alt="PublicStore"
+              class="brand-cerro-img"
+            />
+            <div class="brand-text">
+              <span class="brand-name">PublicStore</span>
+              <span class="brand-sub">STOREPLACE</span>
+            </div>
+          </a>
         }
       </div>
 
@@ -297,16 +304,11 @@ import { NotificationItem } from '../core/models';
       }
       &:active { transform: scale(0.97); }
     }
-    .topbar-module-pill {
-      display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
-      padding: 6px 14px; border-radius: 999px;
-      background: var(--fb-bg); border: 1px solid var(--fb-border);
-      color: var(--fb-text); font-size: 13.5px; font-weight: 700;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      .ms-icon { font-size: 17px; color: var(--fb-blue); flex-shrink: 0; }
-    }
     .topbar.compact-mode {
       grid-template-columns: 1fr auto 1fr;
+    }
+    .brand-centered {
+      justify-content: center;
     }
     .brand { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
     .brand-cerro-img {
@@ -628,7 +630,8 @@ import { NotificationItem } from '../core/models';
     }
     @media (max-width: 960px) {
       .topbar { grid-template-columns: auto 1fr auto; }
-      .brand-text { display: none; }
+      .topbar:not(.compact-mode) .brand-text { display: none; }
+      .topbar.compact-mode { grid-template-columns: 1fr auto 1fr; }
     }
     @media (max-width: 768px) {
       .topbar {
@@ -654,7 +657,7 @@ import { NotificationItem } from '../core/models';
 
       .topbar.compact-mode {
         height: var(--topbar-height);
-        grid-template-columns: auto 1fr auto;
+        grid-template-columns: 1fr auto 1fr;
         grid-template-rows: 1fr;
         padding: 0 10px;
         gap: 8px;
@@ -662,26 +665,18 @@ import { NotificationItem } from '../core/models';
       .topbar.compact-mode .topbar-left { grid-column: 1; grid-row: 1; gap: 6px; }
       .topbar.compact-mode .topbar-center { grid-column: 2; grid-row: 1; min-width: 0; justify-content: center; }
       .topbar.compact-mode .topbar-right { grid-column: 3; grid-row: 1; gap: 6px; }
-      .topbar.compact-mode .brand-text { display: none; }
+      .topbar.compact-mode .brand-text { display: flex; }
       .topbar.compact-mode .brand-cerro-img { height: 32px; }
+      .topbar.compact-mode .brand-name { font-size: 14.5px; }
+      .topbar.compact-mode .brand-sub { font-size: 7.5px; letter-spacing: 1.8px; }
       .topbar.compact-mode .loc-mobile-btn { display: none; }
       .topbar.compact-mode .topbar-back-btn { height: 34px; padding: 0 10px 0 8px; font-size: 12.5px; }
-      .topbar.compact-mode .topbar-module-pill { padding: 5px 11px; font-size: 12.5px; }
     }
     .del-modal {
       max-width: 420px; padding: 20px;
       h3 { margin: 0 0 8px; font-size: 17px; }
       p { margin: 0 0 16px; font-size: 13.5px; color: var(--fb-text-secondary); line-height: 1.45; }
       .del-foot { display: flex; justify-content: flex-end; gap: 8px; }
-    }
-    .share-app-btn {
-      display: inline-flex; align-items: center; gap: 5px;
-      height: 36px; padding: 0 11px; border-radius: 999px; cursor: pointer;
-      border: 1px solid var(--fb-border);
-      background: var(--fb-bg); color: var(--fb-text);
-      font-size: 12.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
-      .ms-icon { font-size: 17px; color: var(--fb-blue); }
-      &:hover { background: var(--fb-blue-soft); border-color: rgba(15, 118, 110, 0.35); color: var(--fb-blue); }
     }
     .install-app-btn {
       display: inline-flex; align-items: center; gap: 5px;
@@ -694,11 +689,6 @@ import { NotificationItem } from '../core/models';
       &:hover { background: var(--fb-blue); color: #fff; }
     }
     @media (max-width: 720px) {
-      .share-app-btn {
-        height: 32px; width: 32px; padding: 0; justify-content: center;
-        .sa-full { display: none; }
-      }
-      .share-app-btn.hide-narrow-mobile { display: none; }
       .install-app-btn {
         height: 32px; padding: 0 8px; font-size: 11.5px;
         .ia-full { display: none; }
@@ -715,7 +705,6 @@ export class TopbarComponent implements OnDestroy {
   deleting = signal(false);
   recentlyArrivedIds = signal<Set<string>>(new Set());
   isFeedRoute = signal(true);
-  currentModule = signal<{ icon: string; label: string }>({ icon: 'storefront', label: 'PublicStore' });
 
   private sub = new Subscription();
   private ringTimer: any = null;
@@ -797,27 +786,9 @@ export class TopbarComponent implements OnDestroy {
     const path = (url || '/').split('?')[0].split('#')[0];
     const isFeed = path === '/' || path === '';
     this.isFeedRoute.set(isFeed);
-    this.currentModule.set(this.resolveModuleMeta(path));
     if (typeof document !== 'undefined') {
       document.documentElement.classList.toggle('compact-topbar', !isFeed);
     }
-  }
-
-  private resolveModuleMeta(path: string): { icon: string; label: string } {
-    if (path.startsWith('/inbox')) return { icon: 'forum', label: 'Chats' };
-    if (path.startsWith('/create')) return { icon: 'add_circle', label: 'Publicar' };
-    if (path.startsWith('/item/')) return { icon: 'storefront', label: 'Publicación' };
-    if (path.startsWith('/saved')) return { icon: 'bookmarks', label: 'Guardados' };
-    if (path.startsWith('/seller/listings')) return { icon: 'grid_view', label: 'Tus anuncios' };
-    if (path.startsWith('/seller/insights')) return { icon: 'analytics', label: 'Estadísticas' };
-    if (path.startsWith('/seller/boosts')) return { icon: 'trending_up', label: 'Impulsos' };
-    if (path.startsWith('/seller/finances')) return { icon: 'account_balance_wallet', label: 'Finanzas' };
-    if (path.startsWith('/settings')) return { icon: 'settings', label: 'Configuración' };
-    if (path.startsWith('/admin')) return { icon: 'admin_panel_settings', label: 'Administración' };
-    if (path.startsWith('/privacidad')) return { icon: 'privacy_tip', label: 'Privacidad' };
-    if (path.startsWith('/terminos')) return { icon: 'gavel', label: 'Términos' };
-    if (path.startsWith('/eliminar-cuenta')) return { icon: 'manage_accounts', label: 'Cuenta' };
-    return { icon: 'storefront', label: 'PublicStore' };
   }
 
   openFilters() {
