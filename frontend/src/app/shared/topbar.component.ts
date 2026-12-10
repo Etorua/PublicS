@@ -86,20 +86,8 @@ import { NotificationItem } from '../core/models';
         }
       </div>
 
-      <!-- Derecha: Compartir + Instalar App + Ubicación móvil + Perfil -->
+      <!-- Derecha: Instalar App + Ubicación móvil + Perfil -->
       <div class="topbar-right">
-        <button
-          type="button"
-          class="share-app-btn"
-          [class.hide-narrow-mobile]="pwa.showInstallButton()"
-          (click)="state.shareApp()"
-          title="Compartir PublicStore con amigos"
-          aria-label="Compartir PublicStore"
-        >
-          <span class="ms-icon" aria-hidden="true">share</span>
-          <span class="sa-full">Compartir</span>
-        </button>
-
         @if (pwa.showInstallButton()) {
           <button
             type="button"
@@ -188,10 +176,6 @@ import { NotificationItem } from '../core/models';
                   @if (state.unreadNotificationsCount() > 0) {
                     <span class="pm-pill">{{ state.unreadNotificationsCount() > 99 ? '99+' : state.unreadNotificationsCount() }}</span>
                   }
-                </button>
-
-                <button type="button" class="pm-item" (click)="openShareApp($event)">
-                  <span class="ms-icon" aria-hidden="true">share</span> Compartir PublicStore
                 </button>
 
                 <button type="button" class="pm-item" (click)="openSettings($event)">

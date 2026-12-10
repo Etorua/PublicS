@@ -298,7 +298,7 @@ export class HelpChatbotComponent implements OnDestroy {
         'Mis publicaciones',
         'Editar mi perfil',
         'Cambiar tema',
-        this.state.boostsEnabled ? 'Mi balance y finanzas' : 'Compartir PublicStore',
+        this.state.boostsEnabled ? 'Mi balance y finanzas' : '¿Cómo publico gratis?',
         'Seguridad y aviso legal',
       ];
     }

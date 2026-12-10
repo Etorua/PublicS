@@ -260,26 +260,20 @@ import { Listing } from '../../core/models';
         </div>
       }
 
-      <!-- Banner de crecimiento: Publicar gratis y Compartir PublicStore -->
+      <!-- Banner de crecimiento: Publicar gratis -->
       @if (!savedOnly() && !loading()) {
-        <section class="publish-cta-banner fb-card" aria-label="Publicar gratis y compartir">
+        <section class="publish-cta-banner fb-card" aria-label="Publicar gratis">
           <div class="pcb-left">
             <span class="pcb-ico" aria-hidden="true"><span class="ms-icon">campaign</span></span>
             <div>
               <h2>Publica gratis en {{ state.city() }}</h2>
-              <p>Vende artículos, vehículos, propiedades u ofrece tus servicios sin comisiones. ¡Comparte para que más gente compre y venda!</p>
+              <p>Vende artículos, vehículos, propiedades, ofrece servicios o publica empleos sin comisiones.</p>
             </div>
           </div>
-          <div class="pcb-actions">
-            <button type="button" class="fb-btn fb-btn-secondary" (click)="state.shareApp()">
-              <span class="ms-icon" aria-hidden="true">share</span>
-              Compartir
-            </button>
-            <button type="button" class="fb-btn fb-btn-primary" (click)="goPublish()">
-              <span class="ms-icon" aria-hidden="true">add_circle</span>
-              Publicar gratis
-            </button>
-          </div>
+          <button type="button" class="fb-btn fb-btn-primary" (click)="goPublish()">
+            <span class="ms-icon" aria-hidden="true">add_circle</span>
+            Publicar gratis
+          </button>
         </section>
       }
 

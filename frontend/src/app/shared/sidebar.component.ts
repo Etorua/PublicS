@@ -92,10 +92,6 @@ import { AuthService } from '../core/auth.service';
           <span class="ms-icon">add</span> Crear publicación
         </button>
 
-        <button type="button" class="fb-btn fb-btn-secondary share-sb-btn" (click)="state.shareApp()">
-          <span class="ms-icon">share</span> Compartir PublicStore
-        </button>
-
         <hr class="sb-divider" />
 
         <!-- Filtros de Precio, Estado y Orden -->

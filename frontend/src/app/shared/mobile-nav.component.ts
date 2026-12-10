@@ -125,9 +125,9 @@ import { NotificationItem } from '../core/models';
                 <span class="ms-icon">add_circle</span>
                 <span>Publicar gratis</span>
               </button>
-              <button type="button" class="sg-tile" (click)="shareAppFromSheet()">
-                <span class="ms-icon">share</span>
-                <span>Compartir</span>
+              <button type="button" class="sg-tile" (click)="navTo('/settings')">
+                <span class="ms-icon">settings</span>
+                <span>Configuración</span>
               </button>
             }
           </div>
@@ -228,14 +228,6 @@ import { NotificationItem } from '../core/models';
               } @else {
                 <span class="ms-icon row-chevron">chevron_right</span>
               }
-            </button>
-
-            <button type="button" class="sheet-row row-between" (click)="shareAppFromSheet()">
-              <span class="sheet-row-left">
-                <span class="ms-icon" aria-hidden="true">share</span>
-                <span>Compartir PublicStore</span>
-              </span>
-              <span class="ms-icon row-chevron" aria-hidden="true">chevron_right</span>
             </button>
 
             <button type="button" class="sheet-row row-between" (click)="navTo('/settings')">

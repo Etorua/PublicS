@@ -27,10 +27,6 @@ import { CONDITION_LABELS, Listing, STATUS_LABELS } from '../../core/models';
         <div class="detail-layout">
           <!-- Columna izquierda: Galería de fotos -->
           <div class="gallery-col">
-            <button type="button" class="back-btn" (click)="goBack()" aria-label="Volver al catálogo">
-              <span class="ms-icon" aria-hidden="true">arrow_back</span> Volver
-            </button>
-
             <div class="main-stage">
               <img [src]="activeImageUrl()" [alt]="item.title" class="stage-img" />
 

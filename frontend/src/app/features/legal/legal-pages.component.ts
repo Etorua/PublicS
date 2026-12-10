@@ -12,10 +12,6 @@ import { MarketplaceStateService } from '../../core/marketplace-state.service';
     <div class="legal-page">
       <div class="legal-card fb-card">
         <div class="lp-top">
-          <a routerLink="/" class="lp-back">
-            <span class="ms-icon">arrow_back</span>
-            <span>Volver a PublicStore</span>
-          </a>
           <div class="lp-tabs">
             <a routerLink="/privacidad" class="lp-tab" [class.active]="mode() === 'privacy'">
               Política de privacidad
