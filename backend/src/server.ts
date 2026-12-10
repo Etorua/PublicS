@@ -14,6 +14,7 @@ import billingRoutes from './routes/billing.routes';
 import adminRoutes from './routes/admin.routes';
 import { securityHeaders, globalApiLimiter } from './middleware/security';
 import { query } from './config/db';
+import { renderItemPageWithOg } from './utils/ogPreview';
 
 dotenv.config();
 
@@ -80,6 +81,26 @@ app.use('/api/stats', statsRoutes);
 app.use('/api/boosts', boostsRoutes);
 app.use('/api/billing', billingRoutes);
 app.use('/api/admin', adminRoutes);
+
+// Meta Open Graph dinámica para enlaces compartidos de publicaciones (/item/:id) en WhatsApp, Facebook, etc.
+app.get('/item/:id', async (req, res, next) => {
+  try {
+    const rawHost = String(req.get('host') || 'publicstore.com.mx');
+    const origin = rawHost.includes('publicstore.com.mx')
+      ? 'https://publicstore.com.mx'
+      : `${req.get('x-forwarded-proto') || req.protocol || 'http'}://${rawHost}`;
+    const html = await renderItemPageWithOg(String(req.params.id || ''), origin);
+    if (!html) {
+      next();
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.type('text/html; charset=utf-8').send(html);
+  } catch (err) {
+    next(err);
+  }
+});
 
 // Manejo global de errores (oculta detalles internos sensibles en producción)
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
