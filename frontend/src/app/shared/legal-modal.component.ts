@@ -63,11 +63,10 @@ import { MarketplaceStateService } from '../core/marketplace-state.service';
             </section>
 
             <section>
-              <h3>4. Pagos de publicidad (Impulsa alcance)</h3>
+              <h3>4. Publicaciones gratuitas y sin comisiones</h3>
               <ul>
-                <li>Los pagos dentro de PublicStore corresponden exclusivamente a <strong>servicios de publicidad digital</strong> para dar mayor visibilidad y prioridad en el feed según el presupuesto elegido.</li>
-                <li>Todos los precios se muestran en Pesos Mexicanos (MXN) con desglose de IVA (16%) y se procesan mediante pasarela segura (Mercado Pago).</li>
-                <li>El <strong>Crédito Publicitario Prepagado</strong> es de uso exclusivo para impulsar anuncios dentro de PublicStore: no es una cuenta bancaria ni dinero electrónico transferible o retirable en efectivo.</li>
+                <li>Publicar artículos, vehículos, propiedades, servicios o empleos en PublicStore es gratuito y sin comisiones por venta.</li>
+                <li>PublicStore nunca solicita ni almacena números de tarjeta bancaria ni datos financieros para publicar o chatear dentro de la plataforma.</li>
               </ul>
             </section>
 

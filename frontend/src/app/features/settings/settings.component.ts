@@ -387,8 +387,8 @@ export class SettingsComponent implements OnInit {
     },
     {
       key: 'boost_active',
-      title: 'Impulsos y pagos',
-      desc: 'Confirmaciones de Mercado Pago y campañas activadas.',
+      title: 'Actividad de anuncios',
+      desc: 'Avisos de visibilidad y actualizaciones de tus publicaciones.',
     },
     {
       key: 'system',

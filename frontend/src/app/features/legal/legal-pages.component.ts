@@ -32,7 +32,7 @@ import { MarketplaceStateService } from '../../core/marketplace-state.service';
           <section>
             <h2>1. Responsable del tratamiento</h2>
             <p>
-              <strong>PublicStore · Storeplace</strong> es una plataforma digital de anuncios locales, productos y servicios en México.
+              <strong>PublicStore · Storeplace</strong> es una plataforma digital de anuncios locales, productos, servicios y empleos en México.
               Para cualquier consulta de privacidad o ejercicio de derechos ARCO (Acceso, Rectificación, Cancelación y Oposición) conforme
               a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP), puedes escribir a:
               <strong>contacto&#64;publicstore.com.mx</strong>.
@@ -46,7 +46,7 @@ import { MarketplaceStateService } from '../../core/marketplace-state.service';
               <li><strong>Ubicación (GPS aproximado y preciso):</strong> se solicita con tu permiso explícito únicamente para mostrarte publicaciones cercanas y ubicar la zona aproximada de tus anuncios (en el mapa público solo se muestra un radio aproximado de 2.2 km para proteger tu domicilio exacto).</li>
               <li><strong>Fotos y cámara:</strong> únicamente las imágenes que tú eliges voluntariamente para publicar artículos/servicios, enviar en el chat o actualizar tu foto de perfil.</li>
               <li><strong>Mensajes y calificaciones:</strong> los mensajes de chat se almacenan cifrados (AES-256-GCM) y sirven exclusivamente para que compradores y vendedores acuerden sus entregas.</li>
-              <li><strong>Pagos de publicidad (impulsos):</strong> los pagos para impulsar anuncios se procesan de forma segura a través de <strong>Mercado Pago</strong>. PublicStore nunca almacena números completos ni códigos CVV de tarjetas bancarias.</li>
+              <li><strong>Datos financieros:</strong> PublicStore no solicita ni almacena números de tarjetas bancarias, cuentas ni códigos CVV.</li>
             </ul>
           </section>
 
@@ -87,9 +87,9 @@ import { MarketplaceStateService } from '../../core/marketplace-state.service';
           </section>
 
           <section>
-            <h2>3. Crédito publicitario e impulsos</h2>
+            <h2>3. Publicaciones gratuitas y uso de la plataforma</h2>
             <p>
-              Los pagos realizados dentro de PublicStore mediante <strong>Mercado Pago</strong> corresponden exclusivamente a crédito publicitario prepagado para dar mayor alcance y prioridad a tus publicaciones. Los precios se muestran en Pesos Mexicanos (MXN) con desglose claro antes de confirmar.
+              Publicar artículos, servicios, empleos o propiedades en PublicStore es gratuito y sin comisiones por venta. PublicStore no solicita ni procesa pagos entre particulares.
             </p>
           </section>
 
@@ -119,7 +119,7 @@ import { MarketplaceStateService } from '../../core/marketplace-state.service';
             <ul>
               <li>Tu perfil (nombre, correo, teléfono, dirección, foto de perfil y credenciales de acceso).</li>
               <li>Se cierran y retiran todas tus publicaciones activas, guardados y notificaciones.</li>
-              <li>Los registros fiscales o comprobantes de pagos ya procesados por Mercado Pago se conservan únicamente el plazo mínimo exigido por ley mexicana sin exponer tu perfil público.</li>
+              <li>Los registros técnicos de seguridad requeridos para prevenir fraude se conservan de forma disociada sin exponer tu perfil público.</li>
             </ul>
           </section>
 
