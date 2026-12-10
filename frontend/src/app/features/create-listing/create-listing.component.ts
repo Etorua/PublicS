@@ -56,6 +56,9 @@ interface PreviewPhoto {
             <button type="button" [class.active]="listingType === 'property'" (click)="setType('property')">
               <span class="ms-icon">home_work</span> Propiedad
             </button>
+            <button type="button" [class.active]="listingType === 'job'" (click)="setType('job')">
+              <span class="ms-icon">work</span> Empleo
+            </button>
           </div>
 
           <!-- Subida múltiple de fotos (hasta 10) -->
@@ -106,19 +109,24 @@ interface PreviewPhoto {
           <!-- Campos principales -->
           <div class="section-block">
             <div class="field">
-              <label>Título *</label>
-              <input class="fb-input" [(ngModel)]="title" maxlength="160" placeholder="Nombre del artículo" />
+              <label>{{ listingType === 'job' ? 'Título de la vacante *' : 'Título *' }}</label>
+              <input
+                class="fb-input"
+                [(ngModel)]="title"
+                maxlength="160"
+                [placeholder]="listingType === 'job' ? 'Ej. Auxiliar administrativo, Chofer repartidor, Vendedor...' : 'Nombre del artículo'"
+              />
             </div>
 
             <div class="two-col">
               <div class="field">
-                <label>Precio ({{ currency }}) *</label>
+                <label>{{ listingType === 'job' ? 'Sueldo (' + currency + ')' : 'Precio (' + currency + ') *' }}</label>
                 <input
                   class="fb-input"
                   type="number"
                   min="0"
                   [(ngModel)]="price"
-                  placeholder="0"
+                  [placeholder]="listingType === 'job' ? 'Ej. 12000 (o 0 si es a convenir)' : '0'"
                 />
               </div>
               <div class="field">
@@ -132,6 +140,13 @@ interface PreviewPhoto {
               </div>
             </div>
 
+            @if (listingType === 'job') {
+              <label class="checkbox-row">
+                <input type="checkbox" [(ngModel)]="isFree" (ngModelChange)="onFreeToggle($event)" />
+                <span>Sueldo a convenir / a tratar en entrevista</span>
+              </label>
+            }
+
             <div class="field">
               <label>Categoría *</label>
               <select class="fb-select" [(ngModel)]="categoryId">
@@ -141,15 +156,17 @@ interface PreviewPhoto {
               </select>
             </div>
 
-            <div class="field">
-              <label>Estado del artículo *</label>
-              <select class="fb-select" [(ngModel)]="condition">
-                <option value="new">Nuevo</option>
-                <option value="used_like_new">Usado - Como nuevo</option>
-                <option value="used_good">Usado - Buen estado</option>
-                <option value="used_fair">Usado - Aceptable</option>
-              </select>
-            </div>
+            @if (listingType !== 'job' && listingType !== 'service') {
+              <div class="field">
+                <label>Estado del artículo *</label>
+                <select class="fb-select" [(ngModel)]="condition">
+                  <option value="new">Nuevo</option>
+                  <option value="used_like_new">Usado - Como nuevo</option>
+                  <option value="used_good">Usado - Buen estado</option>
+                  <option value="used_fair">Usado - Aceptable</option>
+                </select>
+              </div>
+            }
 
             <!-- Campos dinámicos para Servicio -->
             @if (listingType === 'service') {
@@ -262,35 +279,78 @@ interface PreviewPhoto {
               </div>
             }
 
+            <!-- Campos dinámicos para Empleo -->
+            @if (listingType === 'job') {
+              <div class="extra-box">
+                <div class="eb-title">Detalles de la vacante</div>
+                <div class="two-col">
+                  <div class="field">
+                    <label>Jornada / Modalidad</label>
+                    <select class="fb-select" [(ngModel)]="jobType">
+                      <option value="Tiempo completo">Tiempo completo</option>
+                      <option value="Medio tiempo">Medio tiempo</option>
+                      <option value="Home Office / Remoto">Home Office / Remoto</option>
+                      <option value="Por proyecto / Freelance">Por proyecto / Freelance</option>
+                      <option value="Prácticas / Becario">Prácticas / Becario</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Periodo de sueldo</label>
+                    <select class="fb-select" [(ngModel)]="jobSalaryPeriod">
+                      <option value="Mensual">Mensual</option>
+                      <option value="Quincenal">Quincenal</option>
+                      <option value="Semanal">Semanal</option>
+                      <option value="Por hora">Por hora</option>
+                      <option value="Por proyecto">Por proyecto</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="two-col">
+                  <div class="field">
+                    <label>Empresa o negocio (opcional)</label>
+                    <input class="fb-input" [(ngModel)]="jobCompany" placeholder="Ej. Ferretería del Norte" />
+                  </div>
+                  <div class="field">
+                    <label>Horario y prestaciones (opcional)</label>
+                    <input class="fb-input" [(ngModel)]="jobSchedule" placeholder="Ej. Lun-Vie 9-6 · Prestaciones de ley" />
+                  </div>
+                </div>
+              </div>
+            }
+
             <div class="field">
-              <label>Descripción</label>
+              <label>{{ listingType === 'job' ? 'Requisitos y actividades' : 'Descripción' }}</label>
               <textarea
                 class="fb-textarea"
                 [(ngModel)]="description"
                 rows="4"
-                placeholder="Describe detalles, medidas, tiempo de uso, accesorios incluidos o detalles de entrega..."
+                [placeholder]="listingType === 'job'
+                  ? 'Describe el puesto, experiencia requerida, horario, prestaciones y cómo postularse por chat...'
+                  : 'Describe detalles, medidas, tiempo de uso, accesorios incluidos o detalles de entrega...'"
               ></textarea>
             </div>
 
-            <div class="two-col">
-              <div class="field">
-                <label>Marca (opcional)</label>
-                <input class="fb-input" [(ngModel)]="brand" placeholder="Nombre de la marca" />
+            @if (listingType !== 'job') {
+              <div class="two-col">
+                <div class="field">
+                  <label>Marca (opcional)</label>
+                  <input class="fb-input" [(ngModel)]="brand" placeholder="Nombre de la marca" />
+                </div>
+                <div class="field">
+                  <label>Disponibilidad</label>
+                  <select class="fb-select" [(ngModel)]="availability">
+                    <option value="single">Artículo único</option>
+                    <option value="in_stock">Disponible en inventario</option>
+                  </select>
+                </div>
               </div>
-              <div class="field">
-                <label>Disponibilidad</label>
-                <select class="fb-select" [(ngModel)]="availability">
-                  <option value="single">Artículo único</option>
-                  <option value="in_stock">Disponible en inventario</option>
-                </select>
-              </div>
-            </div>
 
-            @if (availability === 'in_stock') {
-              <div class="field">
-                <label>Cantidad en inventario</label>
-                <input class="fb-input" type="number" min="1" [(ngModel)]="stockQty" />
-              </div>
+              @if (availability === 'in_stock') {
+                <div class="field">
+                  <label>Cantidad en inventario</label>
+                  <input class="fb-input" type="number" min="1" [(ngModel)]="stockQty" />
+                </div>
+              }
             }
 
             <!-- Etiquetas -->
@@ -320,7 +380,7 @@ interface PreviewPhoto {
             <!-- Solo Ciudad (por seguridad del vendedor, sin dirección ni colonia) -->
             <div class="field">
               <div class="loc-header-row">
-                <label class="loc-lbl">Ciudad donde vendes *</label>
+                <label class="loc-lbl">{{ listingType === 'job' ? 'Ciudad de la vacante *' : 'Ciudad donde vendes *' }}</label>
                 <button
                   type="button"
                   class="gps-mini-btn"
@@ -349,28 +409,30 @@ interface PreviewPhoto {
               </div>
             </div>
 
-            <!-- Opciones de entrega -->
-            <div class="field">
-              <label>Preferencias de entrega</label>
-              <div class="checks-grid">
-                <label class="checkbox-row">
-                  <input type="checkbox" [(ngModel)]="delivery.public_meetup" />
-                  <span>Encuentro en lugar público</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" [(ngModel)]="delivery.door_pickup" />
-                  <span>Retiro en puerta</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" [(ngModel)]="delivery.door_dropoff" />
-                  <span>Entrega a domicilio</span>
-                </label>
-                <label class="checkbox-row">
-                  <input type="checkbox" [(ngModel)]="delivery.shipping" />
-                  <span>Envío nacional</span>
-                </label>
+            @if (listingType !== 'job') {
+              <!-- Opciones de entrega -->
+              <div class="field">
+                <label>Preferencias de entrega</label>
+                <div class="checks-grid">
+                  <label class="checkbox-row">
+                    <input type="checkbox" [(ngModel)]="delivery.public_meetup" />
+                    <span>Encuentro en lugar público</span>
+                  </label>
+                  <label class="checkbox-row">
+                    <input type="checkbox" [(ngModel)]="delivery.door_pickup" />
+                    <span>Retiro en puerta</span>
+                  </label>
+                  <label class="checkbox-row">
+                    <input type="checkbox" [(ngModel)]="delivery.door_dropoff" />
+                    <span>Entrega a domicilio</span>
+                  </label>
+                  <label class="checkbox-row">
+                    <input type="checkbox" [(ngModel)]="delivery.shipping" />
+                    <span>Envío nacional</span>
+                  </label>
+                </div>
               </div>
-            </div>
+            }
 
             @if (state.boostsEnabled) {
               <label class="checkbox-row boost-after-row">
@@ -456,12 +518,15 @@ interface PreviewPhoto {
             </div>
 
             <div class="preview-details">
-              <h2 [class.placeholder]="!title">{{ title || 'Título del artículo' }}</h2>
+              <h2 [class.placeholder]="!title">{{ title || (listingType === 'job' ? 'Título de la vacante' : 'Título del artículo') }}</h2>
               <div class="pv-price">
-                @if (isFree) {
-                  <span class="free">Gratis</span>
+                @if (isFree || (listingType === 'job' && !(price && price > 0))) {
+                  <span class="free">{{ listingType === 'job' ? 'Sueldo a convenir' : 'Gratis' }}</span>
                 } @else {
                   \${{ (price || 0) | number:'1.0-0' }} {{ currency }}
+                  @if (listingType === 'job' && jobSalaryPeriod) {
+                    · {{ jobSalaryPeriod }}
+                  }
                 }
               </div>
               <div class="pv-loc">
@@ -471,10 +536,23 @@ interface PreviewPhoto {
               <hr />
 
               <div class="pv-sec-title">Detalles</div>
-              <div class="pv-meta">
-                <span>Estado</span>
-                <strong>{{ conditionLabels[condition] }}</strong>
-              </div>
+              @if (listingType === 'job') {
+                <div class="pv-meta">
+                  <span>Jornada</span>
+                  <strong>{{ jobType }}</strong>
+                </div>
+                @if (jobCompany) {
+                  <div class="pv-meta">
+                    <span>Empresa</span>
+                    <strong>{{ jobCompany }}</strong>
+                  </div>
+                }
+              } @else if (listingType !== 'service') {
+                <div class="pv-meta">
+                  <span>Estado</span>
+                  <strong>{{ conditionLabels[condition] }}</strong>
+                </div>
+              }
               @if (brand) {
                 <div class="pv-meta">
                   <span>Marca</span>
@@ -538,13 +616,16 @@ interface PreviewPhoto {
     }
     .form-scroll { flex: 1; overflow-y: auto; padding: 14px 16px 24px; }
     .type-selector {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 16px;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 16px;
       button {
         display: flex; flex-direction: column; align-items: center; gap: 4px;
-        padding: 10px 6px; border-radius: 10px; border: 1px solid var(--fb-border);
-        background: var(--fb-bg); color: var(--fb-text); font-size: 12px; font-weight: 600; cursor: pointer;
+        padding: 9px 4px; border-radius: 10px; border: 1px solid var(--fb-border);
+        background: var(--fb-bg); color: var(--fb-text); font-size: 11.5px; font-weight: 600; cursor: pointer;
         &.active { background: var(--fb-blue-soft); border-color: var(--fb-blue); color: var(--fb-blue); }
       }
+    }
+    @media (max-width: 480px) {
+      .type-selector { grid-template-columns: repeat(3, 1fr); }
     }
     .section-block { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
     .sb-label {
@@ -696,11 +777,17 @@ interface PreviewPhoto {
   `]
 })
 export class CreateListingComponent {
-  listingType: 'item' | 'service' | 'vehicle' | 'property' = 'item';
+  listingType: 'item' | 'service' | 'vehicle' | 'property' | 'job' = 'item';
   serviceSpecialty = 'Albañilería y construcción';
   serviceMode = 'A domicilio';
   serviceSchedule = '';
   professionalLicense = '';
+
+  // Atributos de empleo
+  jobType = 'Tiempo completo';
+  jobSalaryPeriod = 'Mensual';
+  jobCompany = '';
+  jobSchedule = '';
   title = '';
   price: number | null = null;
   isFree = false;
@@ -784,11 +871,15 @@ export class CreateListingComponent {
     if (this.listingType === 'service') return 'Ofrecer un servicio';
     if (this.listingType === 'vehicle') return 'Vehículo en venta';
     if (this.listingType === 'property') return 'Propiedad en venta o alquiler';
+    if (this.listingType === 'job') return 'Publicar empleo o vacante';
     return 'Artículo en venta';
   }
 
-  setType(type: 'item' | 'service' | 'vehicle' | 'property') {
+  setType(type: 'item' | 'service' | 'vehicle' | 'property' | 'job') {
     this.listingType = type;
+    if (type !== 'job' && this.price !== 0) {
+      this.isFree = false;
+    }
     const match = this.state.categories().find((c) => c.listing_type === type);
     if (match) this.categoryId = match.id;
   }
@@ -946,6 +1037,13 @@ export class CreateListingComponent {
         bedrooms: this.propBedrooms,
         bathrooms: this.propBathrooms,
         sqm: this.propSqm,
+      };
+    } else if (this.listingType === 'job') {
+      extra = {
+        job_type: this.jobType,
+        salary_period: this.jobSalaryPeriod,
+        company: this.jobCompany.trim(),
+        job_schedule: this.jobSchedule.trim(),
       };
     }
     fd.append('extra_attributes', JSON.stringify(extra));

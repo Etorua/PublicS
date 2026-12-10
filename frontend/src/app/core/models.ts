@@ -35,7 +35,7 @@ export interface Category {
   slug: string;
   name: string;
   icon: string;
-  listing_type: 'item' | 'service' | 'vehicle' | 'property';
+  listing_type: 'item' | 'service' | 'vehicle' | 'property' | 'job';
   active_count?: number;
 }
 
@@ -53,7 +53,7 @@ export interface Listing {
   category_name?: string;
   category_slug?: string;
   category_icon?: string;
-  listing_type: 'item' | 'service' | 'vehicle' | 'property';
+  listing_type: 'item' | 'service' | 'vehicle' | 'property' | 'job';
   title: string;
   price: number;
   is_free: boolean;

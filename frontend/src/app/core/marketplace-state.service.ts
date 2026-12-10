@@ -442,15 +442,20 @@ export class MarketplaceStateService {
 
   shareListing(listing: Listing) {
     const origin = this.publicOrigin();
-    const priceTxt = listing.is_free || listing.price === 0
-      ? 'Gratis'
-      : `$${Number(listing.price).toLocaleString('es-MX')} ${listing.currency || 'MXN'}`;
+    const isJob = listing.listing_type === 'job';
+    const priceNum = Number(listing.price || 0);
+    const period = isJob && listing.extra_attributes?.['salary_period'] ? ` · ${listing.extra_attributes['salary_period']}` : '';
+    const priceTxt = listing.is_free || priceNum === 0
+      ? (isJob ? 'Sueldo a convenir' : 'Gratis')
+      : `$${priceNum.toLocaleString('es-MX')} ${listing.currency || 'MXN'}${period}`;
     const cityTxt = listing.city ? ` en ${listing.city}` : '';
     this.openShare({
-      heading: 'Compartir publicación',
+      heading: isJob ? 'Compartir vacante' : 'Compartir publicación',
       subtitle: `${listing.title} · ${priceTxt}`,
       title: `${listing.title} · PublicStore`,
-      text: `Mira "${listing.title}" (${priceTxt})${cityTxt} en PublicStore:`,
+      text: isJob
+        ? `Mira esta vacante "${listing.title}" (${priceTxt})${cityTxt} en PublicStore:`
+        : `Mira "${listing.title}" (${priceTxt})${cityTxt} en PublicStore:`,
       url: `${origin}/item/${listing.id}`,
     });
   }

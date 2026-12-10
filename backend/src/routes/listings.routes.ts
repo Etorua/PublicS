@@ -32,12 +32,17 @@ query(`
   )
 `).catch(() => {});
 query(`ALTER TABLE categories DROP CONSTRAINT IF EXISTS categories_listing_type_check`).catch(() => {});
-query(`ALTER TABLE categories ADD CONSTRAINT categories_listing_type_check CHECK (listing_type IN ('item', 'service', 'vehicle', 'property'))`).catch(() => {});
+query(`ALTER TABLE categories ADD CONSTRAINT categories_listing_type_check CHECK (listing_type IN ('item', 'service', 'vehicle', 'property', 'job'))`).catch(() => {});
 query(`ALTER TABLE listings DROP CONSTRAINT IF EXISTS listings_listing_type_check`).catch(() => {});
-query(`ALTER TABLE listings ADD CONSTRAINT listings_listing_type_check CHECK (listing_type IN ('item', 'service', 'vehicle', 'property'))`).catch(() => {});
+query(`ALTER TABLE listings ADD CONSTRAINT listings_listing_type_check CHECK (listing_type IN ('item', 'service', 'vehicle', 'property', 'job'))`).catch(() => {});
 query(`
   INSERT INTO categories (slug, name, icon, listing_type, sort_order)
   VALUES ('servicios', 'Servicios', 'design_services', 'service', 0)
+  ON CONFLICT (slug) DO NOTHING
+`).catch(() => {});
+query(`
+  INSERT INTO categories (slug, name, icon, listing_type, sort_order)
+  VALUES ('empleos', 'Empleos', 'badge', 'job', 1)
   ON CONFLICT (slug) DO NOTHING
 `).catch(() => {});
 // Eliminar categoría "Artículos gratuitos" reasignando cualquier anuncio previo a Hogar

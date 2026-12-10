@@ -242,7 +242,7 @@ import { Listing } from '../../core/models';
               <div class="card-body">
                 <div class="card-price">
                   @if (item.is_free || item.price === 0) {
-                    <span class="free-label">Gratis</span>
+                    <span class="free-label">{{ item.listing_type === 'job' ? 'A convenir' : 'Gratis' }}</span>
                   } @else {
                     \${{ item.price | number:'1.0-0' }} <span class="curr">{{ item.currency || 'MXN' }}</span>
                   }

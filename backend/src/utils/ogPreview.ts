@@ -69,7 +69,7 @@ export async function renderItemPageWithOg(listingId: string, origin: string): P
   try {
     const res = await query(
       `SELECT l.id, l.title, l.description, l.price, l.currency, l.is_free, l.city,
-              l.status, l.moderation_status,
+              l.listing_type, l.extra_attributes, l.status, l.moderation_status,
               (
                 SELECT li.url FROM listing_images li
                 WHERE li.listing_id = l.id
@@ -92,9 +92,11 @@ export async function renderItemPageWithOg(listingId: string, origin: string): P
     }
 
     const priceNum = Number(row.price || 0);
+    const isJob = row.listing_type === 'job';
+    const salaryPeriod = row.extra_attributes?.salary_period ? ` · ${row.extra_attributes.salary_period}` : '';
     const priceLabel = row.is_free || priceNum === 0
-      ? 'Gratis'
-      : `$${Math.round(priceNum).toLocaleString('es-MX')} ${row.currency || 'MXN'}`;
+      ? (isJob ? 'Sueldo a convenir' : 'Gratis')
+      : `$${Math.round(priceNum).toLocaleString('es-MX')} ${row.currency || 'MXN'}${isJob ? salaryPeriod : ''}`;
 
     const cleanTitle = String(row.title || 'Publicación en PublicStore').trim();
     const ogTitle = `${cleanTitle} · ${priceLabel}`;

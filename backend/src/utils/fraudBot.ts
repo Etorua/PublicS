@@ -269,7 +269,7 @@ export function evaluateListingForFraud(input: ListingScanInput): FraudEvaluatio
   }
 
   // 6. Sin fotos en productos físicos (artículos, vehículos o propiedades)
-  if (input.imageCount === 0 && type !== 'service') {
+  if (input.imageCount === 0 && type !== 'service' && type !== 'job') {
     flags.push({
       code: 'NO_PHOTOS',
       severity: 'low',

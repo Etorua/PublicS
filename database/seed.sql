@@ -4,7 +4,8 @@
 
 INSERT INTO categories (slug, name, icon, listing_type, sort_order) VALUES
 ('servicios', 'Servicios', 'construction', 'service', 0),
-('vehiculos', 'Vehículos', 'directions_car', 'vehicle', 1),
+('empleos', 'Empleos', 'badge', 'job', 1),
+('vehiculos', 'Vehículos', 'directions_car', 'vehicle', 2),
 ('propiedades-alquiler', 'Alquiler de propiedades', 'home_work', 'property', 2),
 ('ropa', 'Ropa y calzado', 'checkroom', 'item', 3),
 ('electronica', 'Electrónica', 'devices', 'item', 4),

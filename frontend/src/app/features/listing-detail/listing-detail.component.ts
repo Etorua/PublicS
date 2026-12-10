@@ -95,9 +95,12 @@ import { CONDITION_LABELS, Listing, STATUS_LABELS } from '../../core/models';
 
               <div class="detail-price">
                 @if (item.is_free || item.price === 0) {
-                  <span class="free">Gratis</span>
+                  <span class="free">{{ item.listing_type === 'job' ? 'Sueldo a convenir' : 'Gratis' }}</span>
                 } @else {
                   \${{ item.price | number:'1.0-0' }} <span>{{ item.currency }}</span>
+                  @if (item.listing_type === 'job' && item.extra_attributes?.['salary_period']) {
+                    <span> · {{ item.extra_attributes?.['salary_period'] }}</span>
+                  }
                 }
               </div>
 
@@ -159,11 +162,17 @@ import { CONDITION_LABELS, Listing, STATUS_LABELS } from '../../core/models';
               <!-- Caja de mensaje directo -->
               @if (!isOwnListing() && item.status !== 'sold') {
                 <div class="quick-chat-box">
-                  <label>Enviar mensaje al vendedor</label>
+                  <label>{{ item.listing_type === 'job' ? 'Postularme o enviar mensaje' : 'Enviar mensaje al vendedor' }}</label>
                   <div class="qc-presets">
-                    <button type="button" (click)="quickMessage = 'Hola, ¿sigue disponible?'">¿Sigue disponible?</button>
-                    <button type="button" (click)="quickMessage = '¿En qué zona entregas?'">¿Dónde entregas?</button>
-                    <button type="button" (click)="quickMessage = '¿Aceptas ofertas?'">¿Aceptas ofertas?</button>
+                    @if (item.listing_type === 'job') {
+                      <button type="button" (click)="quickMessage = 'Hola, me interesa la vacante. ¿Sigue disponible?'">Me interesa la vacante</button>
+                      <button type="button" (click)="quickMessage = '¿Cuáles son los requisitos y horario?'">¿Requisitos y horario?</button>
+                      <button type="button" (click)="quickMessage = '¿Cómo me puedo postular o dónde acudo?'">¿Cómo me postulo?</button>
+                    } @else {
+                      <button type="button" (click)="quickMessage = 'Hola, ¿sigue disponible?'">¿Sigue disponible?</button>
+                      <button type="button" (click)="quickMessage = '¿En qué zona entregas?'">¿Dónde entregas?</button>
+                      <button type="button" (click)="quickMessage = '¿Aceptas ofertas?'">¿Aceptas ofertas?</button>
+                    }
                   </div>
                   <div class="qc-input-row">
                     <input
@@ -192,20 +201,24 @@ import { CONDITION_LABELS, Listing, STATUS_LABELS } from '../../core/models';
               <section class="detail-section">
                 <h3>Detalles</h3>
                 <div class="spec-grid">
-                  <div class="spec-row">
-                    <span>Estado</span>
-                    <strong>{{ conditionLabels[item.condition] || item.condition }}</strong>
-                  </div>
+                  @if (item.listing_type !== 'job' && item.listing_type !== 'service') {
+                    <div class="spec-row">
+                      <span>Estado</span>
+                      <strong>{{ conditionLabels[item.condition] || item.condition }}</strong>
+                    </div>
+                  }
                   @if (item.brand) {
                     <div class="spec-row">
                       <span>Marca</span>
                       <strong>{{ item.brand }}</strong>
                     </div>
                   }
-                  <div class="spec-row">
-                    <span>Disponibilidad</span>
-                    <strong>{{ item.availability === 'in_stock' ? ('En inventario (' + item.stock_qty + ')') : 'Artículo único' }}</strong>
-                  </div>
+                  @if (item.listing_type !== 'job') {
+                    <div class="spec-row">
+                      <span>Disponibilidad</span>
+                      <strong>{{ item.availability === 'in_stock' ? ('En inventario (' + item.stock_qty + ')') : 'Artículo único' }}</strong>
+                    </div>
+                  }
 
                   @if (item.extra_attributes) {
                     @for (kv of extraEntries(item.extra_attributes); track kv.key) {
@@ -230,24 +243,26 @@ import { CONDITION_LABELS, Listing, STATUS_LABELS } from '../../core/models';
                 }
               </section>
 
-              <!-- Opciones de entrega -->
-              <section class="detail-section">
-                <h3>Opciones de entrega</h3>
-                <div class="delivery-chips">
-                  @if (item.delivery_options.public_meetup) {
-                    <span class="del-chip"><span class="ms-icon">handshake</span> Encuentro en lugar público</span>
-                  }
-                  @if (item.delivery_options.door_pickup) {
-                    <span class="del-chip"><span class="ms-icon">home</span> Retiro en puerta</span>
-                  }
-                  @if (item.delivery_options.door_dropoff) {
-                    <span class="del-chip"><span class="ms-icon">directions_car</span> Entrega a domicilio</span>
-                  }
-                  @if (item.delivery_options.shipping) {
-                    <span class="del-chip"><span class="ms-icon">local_shipping</span> Envío disponible</span>
-                  }
-                </div>
-              </section>
+              @if (item.listing_type !== 'job') {
+                <!-- Opciones de entrega -->
+                <section class="detail-section">
+                  <h3>Opciones de entrega</h3>
+                  <div class="delivery-chips">
+                    @if (item.delivery_options.public_meetup) {
+                      <span class="del-chip"><span class="ms-icon">handshake</span> Encuentro en lugar público</span>
+                    }
+                    @if (item.delivery_options.door_pickup) {
+                      <span class="del-chip"><span class="ms-icon">home</span> Retiro en puerta</span>
+                    }
+                    @if (item.delivery_options.door_dropoff) {
+                      <span class="del-chip"><span class="ms-icon">directions_car</span> Entrega a domicilio</span>
+                    }
+                    @if (item.delivery_options.shipping) {
+                      <span class="del-chip"><span class="ms-icon">local_shipping</span> Envío disponible</span>
+                    }
+                  </div>
+                </section>
+              }
 
               <!-- Mapa calibrado de ubicación aproximada (zona real anclada geográficamente) -->
               <section class="detail-section">
@@ -955,6 +970,10 @@ export class ListingDetailComponent implements OnInit, OnDestroy {
       mode: 'Modalidad del servicio',
       schedule: 'Horario / Disponibilidad',
       professional_license: 'Cédula profesional / Certificación',
+      job_type: 'Jornada / Modalidad',
+      salary_period: 'Periodo de pago',
+      company: 'Empresa o negocio',
+      job_schedule: 'Horario y prestaciones',
     };
     return Object.entries(attrs)
       .filter(([, v]) => v !== '' && v !== null && v !== undefined)

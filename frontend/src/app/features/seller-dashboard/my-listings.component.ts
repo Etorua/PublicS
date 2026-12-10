@@ -108,7 +108,9 @@ import { SoldModalComponent, SoldTarget } from '../../shared/sold-modal.componen
                   </div>
 
                   <div class="lr-price">
-                    {{ item.is_free ? 'Gratis' : ('$' + (item.price | number:'1.0-0') + ' ' + item.currency) }}
+                    {{ (item.is_free || item.price === 0)
+                      ? (item.listing_type === 'job' ? 'Sueldo a convenir' : 'Gratis')
+                      : ('$' + (item.price | number:'1.0-0') + ' ' + item.currency) }}
                     <span> · {{ item.city }} · Publicado {{ item.created_at | date:'mediumDate' }}</span>
                   </div>
 

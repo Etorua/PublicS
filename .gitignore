@@ -50,3 +50,4 @@ frontend/ios/DerivedData/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+marketing/
