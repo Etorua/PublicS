@@ -157,6 +157,25 @@ async function applyMigrations(client: Client) {
       created_at TIMESTAMPTZ DEFAULT NOW(),
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
+
+    CREATE TABLE IF NOT EXISTS site_visits (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      visitor_id VARCHAR(64) NOT NULL,
+      session_id VARCHAR(64) NOT NULL,
+      user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+      path VARCHAR(220) NOT NULL DEFAULT '/',
+      source_label VARCHAR(80) NOT NULL DEFAULT 'Directo',
+      referrer VARCHAR(260) DEFAULT '',
+      device_type VARCHAR(24) NOT NULL DEFAULT 'web',
+      ip_hash VARCHAR(64) DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_site_visits_created ON site_visits(created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_site_visits_visitor ON site_visits(visitor_id, created_at DESC);
+      user_agent TEXT DEFAULT '',
+      created_at TIMESTAMPTZ DEFAULT NOW(),
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
     CREATE INDEX IF NOT EXISTS idx_push_subs_user ON push_subscriptions(user_id);
   `);
 }

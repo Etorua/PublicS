@@ -1,8 +1,116 @@
 import { Router, Response } from 'express';
+import crypto from 'crypto';
 import { query } from '../config/db';
-import { AuthRequest, requireAuth } from '../middleware/auth';
+import { AuthRequest, optionalAuth, requireAuth, SUPER_ADMIN_EMAIL } from '../middleware/auth';
 
 const router = Router();
+
+const BOT_UA_REGEX = /(bot|crawler|spider|slurp|whatsapp|facebookexternalhit|facebot|telegrambot|twitterbot|discordbot|linkedinbot|curl|wget|python-requests|headless|lighthouse|uptime)/i;
+
+// Asegurar tabla de visitas al sitio para estadísticas exclusivas de Super Administrador
+query(`
+  CREATE TABLE IF NOT EXISTS site_visits (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    visitor_id VARCHAR(64) NOT NULL,
+    session_id VARCHAR(64) NOT NULL,
+    user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    path VARCHAR(220) NOT NULL DEFAULT '/',
+    source_label VARCHAR(80) NOT NULL DEFAULT 'Directo',
+    referrer VARCHAR(260) DEFAULT '',
+    device_type VARCHAR(24) NOT NULL DEFAULT 'web',
+    ip_hash VARCHAR(64) DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+  CREATE INDEX IF NOT EXISTS idx_site_visits_created ON site_visits(created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_site_visits_visitor ON site_visits(visitor_id, created_at DESC);
+`).catch(() => {});
+
+function detectSourceLabel(utmSource: string, referrer: string): string {
+  const utm = utmSource.toLowerCase().trim();
+  const ref = referrer.toLowerCase().trim();
+  const combined = `${utm} ${ref}`;
+  if (/whatsapp|wa\.me|l\.whatsapp/.test(combined)) return 'WhatsApp';
+  if (/instagram|l\.instagram/.test(combined)) return 'Instagram';
+  if (/facebook|fb\.com|l\.facebook|m\.facebook|fbclid/.test(combined)) return 'Facebook';
+  if (/tiktok/.test(combined)) return 'TikTok';
+  if (/google/.test(combined)) return 'Google';
+  if (/youtube/.test(combined)) return 'YouTube';
+  if (utm && utm.length >= 2) return utm.slice(0, 40);
+  if (ref) {
+    try {
+      const host = new URL(referrer).hostname.replace(/^www\./, '');
+      if (host && !host.includes('publicstore.com.mx') && !host.includes('localhost')) {
+        return host.slice(0, 50);
+      }
+    } catch {
+      // Ignorar referrer inválido
+    }
+  }
+  return 'Directo';
+}
+
+// Registrar entrada / vista de página (anónimo o autenticado, excluye bots y ruta /admin)
+router.post('/visit', optionalAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const ua = String(req.headers['user-agent'] || '');
+    if (BOT_UA_REGEX.test(ua)) {
+      res.json({ ok: true, skipped: 'bot' });
+      return;
+    }
+
+    const rawPath = String(req.body?.path || '/').split('?')[0].split('#')[0].slice(0, 220) || '/';
+    if (rawPath.startsWith('/admin')) {
+      res.json({ ok: true, skipped: 'admin_route' });
+      return;
+    }
+    if (req.user?.email && req.user.email.toLowerCase().trim() === SUPER_ADMIN_EMAIL) {
+      res.json({ ok: true, skipped: 'super_admin' });
+      return;
+    }
+
+    const ip = String(req.headers['x-forwarded-for'] || req.ip || '')
+      .split(',')[0]
+      .trim();
+    const ipHash = ip
+      ? crypto.createHash('sha256').update(`ps-visit:${ip}`).digest('hex').slice(0, 32)
+      : '';
+
+    const visitorId = String(req.body?.visitor_id || ipHash || 'anon').trim().slice(0, 64) || 'anon';
+    const sessionId = String(req.body?.session_id || visitorId).trim().slice(0, 64) || visitorId;
+    const utmSource = String(req.body?.utm_source || '').trim().slice(0, 80);
+    const referrer = String(req.body?.referrer || '').trim().slice(0, 260);
+    const sourceLabel = detectSourceLabel(utmSource, referrer);
+
+    const rawDevice = String(req.body?.device_type || '').trim().toLowerCase();
+    let deviceType = 'Computadora Web';
+    if (rawDevice === 'android') deviceType = 'App Android';
+    else if (rawDevice === 'ios') deviceType = 'App iOS';
+    else if (rawDevice === 'mobile_web' || /mobile|iphone|ipad|android/i.test(ua)) deviceType = 'Celular Web';
+
+    // Evitar duplicados muy seguidos del mismo usuario en la misma ruta (< 30 segundos)
+    const dup = await query(
+      `SELECT 1 FROM site_visits
+       WHERE session_id = $1 AND path = $2 AND created_at >= NOW() - INTERVAL '30 seconds'
+       LIMIT 1`,
+      [sessionId, rawPath]
+    );
+    if (dup.rowCount) {
+      res.json({ ok: true, deduped: true });
+      return;
+    }
+
+    await query(
+      `INSERT INTO site_visits (visitor_id, session_id, user_id, path, source_label, referrer, device_type, ip_hash)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [visitorId, sessionId, req.user?.id || null, rawPath, sourceLabel, referrer, deviceType, ipHash]
+    );
+
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Error en POST /stats/visit:', err);
+    res.status(200).json({ ok: false });
+  }
+});
 
 // Estadísticas completas del vendedor (estilo Facebook Marketplace Insights)
 router.get('/seller', requireAuth, async (req: AuthRequest, res: Response) => {

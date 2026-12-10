@@ -265,6 +265,8 @@ import { PushNotificationsService } from './core/push-notifications.service';
 })
 export class AppComponent implements OnInit {
   showSidebar = signal(true);
+  private lastTrackedPath = '';
+  private lastTrackedAt = 0;
 
   constructor(
     private router: Router,
@@ -346,9 +348,13 @@ export class AppComponent implements OnInit {
     });
 
     this.updateSidebarVisibility(this.router.url);
+    this.trackPageVisit(this.router.url);
     this.router.events
       .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
-      .subscribe((e) => this.updateSidebarVisibility(e.urlAfterRedirects));
+      .subscribe((e) => {
+        this.updateSidebarVisibility(e.urlAfterRedirects);
+        this.trackPageVisit(e.urlAfterRedirects);
+      });
 
     // Al volver a la pestaña web o reactivar la app móvil desde segundo plano, sincronizar estado
     const syncOnResume = () => {
@@ -384,6 +390,56 @@ export class AppComponent implements OnInit {
     const fullWidthRoutes = ['/create', '/item/', '/inbox'];
     const isFullWidth = fullWidthRoutes.some((r) => url.startsWith(r));
     this.showSidebar.set(!isFullWidth);
+  }
+
+  private trackPageVisit(url: string) {
+    if (typeof window === 'undefined') return;
+    const path = (url || '/').split('?')[0].split('#')[0] || '/';
+    if (path.startsWith('/admin')) return;
+    if (this.auth.user()?.role === 'super_admin') return;
+
+    const now = Date.now();
+    if (this.lastTrackedPath === path && now - this.lastTrackedAt < 5000) return;
+    this.lastTrackedPath = path;
+    this.lastTrackedAt = now;
+
+    const getId = (storage: Storage, key: string) => {
+      let val = storage.getItem(key);
+      if (!val) {
+        val = (typeof crypto !== 'undefined' && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+        storage.setItem(key, val);
+      }
+      return val;
+    };
+
+    const visitorId = getId(localStorage, 'publicstore_vid');
+    const sessionId = getId(sessionStorage, 'publicstore_sid');
+
+    const params = new URLSearchParams(window.location.search);
+    let utmSource = params.get('utm_source') || '';
+    if (!utmSource && params.get('fbclid')) utmSource = 'facebook';
+    if (!utmSource && params.get('gclid')) utmSource = 'google';
+    if (utmSource) {
+      sessionStorage.setItem('publicstore_utm_source', utmSource);
+    } else {
+      utmSource = sessionStorage.getItem('publicstore_utm_source') || '';
+    }
+
+    const capPlatform = String((globalThis as any)?.Capacitor?.getPlatform?.() || '');
+    const deviceType = capPlatform === 'android' || capPlatform === 'ios'
+      ? capPlatform
+      : (window.matchMedia('(max-width: 900px)').matches ? 'mobile_web' : 'desktop_web');
+
+    this.api.trackSiteVisit({
+      visitor_id: visitorId,
+      session_id: sessionId,
+      path,
+      referrer: document.referrer || '',
+      utm_source: utmSource,
+      device_type: deviceType,
+    }).subscribe({ error: () => {} });
   }
 
   private syncUserBadges() {

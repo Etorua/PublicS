@@ -21,6 +21,9 @@ Chart.register(...registerables);
           <p>Monitorea cómo se mueve el mercado, ingresos de pagos, alertas de PublicStore Guard y ciberseguridad.</p>
         </div>
         <div class="range-pills">
+          <button type="button" (click)="load()" title="Actualizar métricas ahora">
+            <span class="ms-icon" style="font-size:15px; vertical-align:middle">refresh</span> Actualizar
+          </button>
           <button [class.active]="days() === 7" (click)="changeDays(7)">7 días</button>
           <button [class.active]="days() === 14" (click)="changeDays(14)">14 días</button>
           <button [class.active]="days() === 30" (click)="changeDays(30)">30 días</button>
@@ -40,6 +43,23 @@ Chart.register(...registerables);
         @if (data(); as d) {
         <!-- KPIs principales -->
         <div class="kpi-grid">
+          <div class="kpi-card fb-card traffic-kpi">
+            <span class="kpi-lbl">
+              <span class="live-dot" title="Visitantes en los últimos 5 min"></span>
+              Personas que visitan ({{ days() }}d)
+            </span>
+            <strong>{{ (d.traffic?.kpis?.period_visitors || 0) | number }}</strong>
+            <span class="kpi-sub">
+              Hoy: {{ d.traffic?.kpis?.today_visitors || 0 }} · En línea ahora: {{ d.traffic?.kpis?.active_now || 0 }}
+            </span>
+          </div>
+          <div class="kpi-card fb-card">
+            <span class="kpi-lbl">Páginas vistas ({{ days() }}d)</span>
+            <strong>{{ (d.traffic?.kpis?.period_views || 0) | number }}</strong>
+            <span class="kpi-sub">
+              Histórico: {{ (d.traffic?.kpis?.all_time_visitors || 0) | number }} personas · {{ (d.traffic?.kpis?.all_time_views || 0) | number }} vistas
+            </span>
+          </div>
           <div class="kpi-card fb-card">
             <span class="kpi-lbl">Usuarios registrados</span>
             <strong>{{ d.kpis.total_users | number }}</strong>
@@ -124,20 +144,132 @@ Chart.register(...registerables);
           </div>
         </div>
 
-        <!-- Tabs operativos: Moderación / Cobranza y CFDI / Ciberseguridad -->
+        <!-- Tabs operativos: Tráfico y Visitas / Moderación / Cobranza / Ciberseguridad -->
         <div class="admin-tabs">
-          <button [class.active]="tab() === 'moderation'" (click)="tab.set('moderation')">
+          <button [class.active]="tab() === 'traffic'" (click)="selectTab('traffic')">
+            <span class="ms-icon">visibility</span> Tráfico y Visitas ({{ d.traffic?.kpis?.period_visitors || 0 }})
+          </button>
+          <button [class.active]="tab() === 'moderation'" (click)="selectTab('moderation')">
             <span class="ms-icon">shield</span> Moderación PublicStore Guard ({{ d.moderation_queue.length }})
           </button>
-          <button [class.active]="tab() === 'payments'" (click)="tab.set('payments')">
+          <button [class.active]="tab() === 'payments'" (click)="selectTab('payments')">
             <span class="ms-icon">receipt_long</span> Cobranza y Pagos ({{ d.recent_payments.length }})
           </button>
-          <button [class.active]="tab() === 'security'" (click)="tab.set('security')">
+          <button [class.active]="tab() === 'security'" (click)="selectTab('security')">
             <span class="ms-icon">security</span> Auditoría de Ciberseguridad ({{ d.audit_logs.length }})
           </button>
         </div>
 
-        @if (tab() === 'moderation') {
+        @if (tab() === 'traffic') {
+          <div class="traffic-section">
+            <div class="traffic-summary-row">
+              <div class="ts-pill fb-card">
+                <span class="ts-lbl">En línea (últimos 5 min)</span>
+                <strong class="ts-val live">{{ d.traffic?.kpis?.active_now || 0 }}</strong>
+              </div>
+              <div class="ts-pill fb-card">
+                <span class="ts-lbl">Personas hoy</span>
+                <strong class="ts-val">{{ (d.traffic?.kpis?.today_visitors || 0) | number }}</strong>
+                <span class="ts-sub">{{ (d.traffic?.kpis?.today_views || 0) | number }} vistas hoy</span>
+              </div>
+              <div class="ts-pill fb-card">
+                <span class="ts-lbl">Sesiones ({{ days() }} días)</span>
+                <strong class="ts-val">{{ (d.traffic?.kpis?.period_sessions || 0) | number }}</strong>
+                <span class="ts-sub">{{ (d.traffic?.kpis?.period_views || 0) | number }} páginas vistas</span>
+              </div>
+              <div class="ts-pill fb-card">
+                <span class="ts-lbl">Total acumulado</span>
+                <strong class="ts-val">{{ (d.traffic?.kpis?.all_time_visitors || 0) | number }}</strong>
+                <span class="ts-sub">{{ (d.traffic?.kpis?.all_time_views || 0) | number }} vistas totales</span>
+              </div>
+            </div>
+
+            <div class="traffic-grid">
+              <div class="fb-card panel-box">
+                <div class="pb-head">
+                  <h3>Visitas por día ({{ days() }} días)</h3>
+                  <span class="muted">Personas únicas y páginas vistas cada día</span>
+                </div>
+                <div class="chart-wrap">
+                  <canvas #trafficChart></canvas>
+                </div>
+              </div>
+
+              <div class="fb-card panel-box">
+                <div class="pb-head">
+                  <h3>De dónde llegan (Redes y enlaces)</h3>
+                  <span class="muted">Origen de quienes entran por tu publicidad</span>
+                </div>
+                @if (!(d.traffic?.sources?.length)) {
+                  <div class="empty-box">Todavía no hay visitas registradas en este periodo.</div>
+                } @else {
+                  <div class="rank-list">
+                    @for (s of d.traffic.sources; track s.source) {
+                      <div class="rank-row">
+                        <strong>{{ s.source }}</strong>
+                        <div class="rank-metrics">
+                          <span>{{ s.views }} vistas</span>
+                          <strong>{{ s.visitors }} personas</strong>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="fb-card panel-box">
+                <div class="pb-head">
+                  <h3>Dispositivos</h3>
+                  <span class="muted">Celular vs computadora</span>
+                </div>
+                @if (!(d.traffic?.devices?.length)) {
+                  <div class="empty-box">Sin datos de dispositivos aún.</div>
+                } @else {
+                  <div class="rank-list">
+                    @for (dv of d.traffic.devices; track dv.device) {
+                      <div class="rank-row">
+                        <strong>{{ dv.device }}</strong>
+                        <div class="rank-metrics">
+                          <span>{{ dv.views }} vistas</span>
+                          <strong>{{ dv.visitors }} personas</strong>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="fb-card table-wrap" style="margin-top: 14px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Sección / Publicación más visitada</th>
+                    <th>Ruta</th>
+                    <th>Personas únicas</th>
+                    <th>Páginas vistas</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @if (!(d.traffic?.top_pages?.length)) {
+                    <tr>
+                      <td colspan="4" class="empty-box">Aún no hay recorridos registrados.</td>
+                    </tr>
+                  } @else {
+                    @for (pg of d.traffic.top_pages; track pg.path) {
+                      <tr>
+                        <td><strong>{{ pg.label }}</strong></td>
+                        <td><code>{{ pg.path }}</code></td>
+                        <td><strong>{{ pg.visitors | number }}</strong></td>
+                        <td class="muted-sm">{{ pg.views | number }}</td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        } @else if (tab() === 'moderation') {
           <div class="fb-card table-wrap">
             @if (d.moderation_queue.length === 0) {
               <div class="empty-box">No hay publicaciones retenidas ni reportadas en este momento.</div>
@@ -301,6 +433,29 @@ Chart.register(...registerables);
       .kpi-sub { font-size: 11.5px; color: var(--fb-text-muted); }
       &.revenue-kpi strong { color: var(--fb-blue); }
       &.warn-kpi strong { color: var(--fb-amber); }
+      &.traffic-kpi {
+        border-color: rgba(15, 118, 110, 0.35);
+        background: linear-gradient(135deg, var(--fb-blue-soft), var(--fb-surface));
+        strong { color: var(--fb-blue); }
+      }
+    }
+    .live-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: #16a34a; margin-right: 5px;
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22);
+    }
+    .traffic-summary-row {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 14px;
+    }
+    .ts-pill {
+      padding: 13px 15px; display: flex; flex-direction: column; gap: 3px;
+      .ts-lbl { font-size: 12px; font-weight: 700; color: var(--fb-text-secondary); }
+      .ts-val { font-size: 22px; font-weight: 800; color: var(--fb-text); }
+      .ts-val.live { color: #16a34a; }
+      .ts-sub { font-size: 11.5px; color: var(--fb-text-muted); }
+    }
+    .traffic-grid {
+      display: grid; grid-template-columns: 1.5fr 1fr 0.9fr; gap: 14px;
     }
     .market-grid {
       display: grid; grid-template-columns: 1.5fr 1fr 0.9fr; gap: 14px; margin-bottom: 20px;
@@ -343,18 +498,20 @@ Chart.register(...registerables);
     .act-row { display: flex; gap: 6px; flex-wrap: wrap; }
     .btn-xs { padding: 4px 9px; font-size: 11.5px; }
     @media (max-width: 1024px) {
-      .market-grid { grid-template-columns: 1fr; }
+      .market-grid, .traffic-grid { grid-template-columns: 1fr; }
     }
   `]
 })
 export class AdminDashboardComponent implements OnInit, OnDestroy {
   @ViewChild('marketChart') marketChartRef?: ElementRef<HTMLCanvasElement>;
+  @ViewChild('trafficChart') trafficChartRef?: ElementRef<HTMLCanvasElement>;
 
   days = signal(14);
   loading = signal(true);
-  tab = signal<'moderation' | 'payments' | 'security'>('moderation');
+  tab = signal<'traffic' | 'moderation' | 'payments' | 'security'>('traffic');
   data = signal<any>(null);
   private chart?: Chart;
+  private trafficChart?: Chart;
 
   constructor(
     private api: ApiService,
@@ -375,13 +532,23 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     this.load();
   }
 
+  selectTab(next: 'traffic' | 'moderation' | 'payments' | 'security') {
+    this.tab.set(next);
+    if (next === 'traffic') {
+      setTimeout(() => this.renderTrafficChart(), 40);
+    }
+  }
+
   load() {
     this.loading.set(true);
     this.api.getAdminOverview(this.days()).subscribe({
       next: (res) => {
         this.data.set(res);
         this.loading.set(false);
-        setTimeout(() => this.renderChart(), 40);
+        setTimeout(() => {
+          this.renderChart();
+          if (this.tab() === 'traffic') this.renderTrafficChart();
+        }, 40);
       },
       error: (err) => {
         this.loading.set(false);
@@ -427,6 +594,40 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     });
   }
 
+  private renderTrafficChart() {
+    const canvas = this.trafficChartRef?.nativeElement;
+    const series = this.data()?.traffic?.daily_series || [];
+    if (!canvas) return;
+    this.trafficChart?.destroy();
+
+    this.trafficChart = new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: series.map((s: any) => s.day.slice(5)),
+        datasets: [
+          {
+            label: 'Personas únicas',
+            data: series.map((s: any) => Number(s.unique_visitors || 0)),
+            backgroundColor: 'rgba(13, 148, 136, 0.85)',
+            borderRadius: 6,
+          },
+          {
+            label: 'Páginas vistas',
+            data: series.map((s: any) => Number(s.page_views || 0)),
+            backgroundColor: 'rgba(59, 130, 246, 0.45)',
+            borderRadius: 6,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+      },
+    });
+  }
+
   moderate(id: string, action: 'approve' | 'reject' | 'delete') {
     this.api.moderateListingAdmin(id, action).subscribe({
       next: () => {
@@ -457,5 +658,6 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.chart?.destroy();
+    this.trafficChart?.destroy();
   }
 }

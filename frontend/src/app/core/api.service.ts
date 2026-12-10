@@ -191,9 +191,20 @@ export class ApiService {
     }>(`/api/conversations/${conversationId}/review`, { rating, comment });
   }
 
-  // Estadísticas del vendedor
+  // Estadísticas del vendedor y registro anónimo de visitas al sitio
   getSellerStats(days: 7 | 14 | 30 = 14): Observable<SellerStatsResponse> {
     return this.http.get<SellerStatsResponse>(`/api/stats/seller?days=${days}`);
+  }
+
+  trackSiteVisit(payload: {
+    visitor_id: string;
+    session_id: string;
+    path: string;
+    referrer?: string;
+    utm_source?: string;
+    device_type?: string;
+  }): Observable<any> {
+    return this.http.post('/api/stats/visit', payload);
   }
 
   // Compra de alcance / Boost (alcance basado en la ciudad)

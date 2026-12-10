@@ -21,6 +21,11 @@ router.get('/overview', requireAdmin, async (req: AuthRequest, res: Response) =>
       moderationQueue,
       recentPayments,
       auditLogs,
+      trafficKpis,
+      trafficDaily,
+      trafficSources,
+      trafficDevices,
+      trafficTopPages,
     ] = await Promise.all([
       query(`
         SELECT
@@ -125,6 +130,80 @@ router.get('/overview', requireAdmin, async (req: AuthRequest, res: Response) =>
         ORDER BY s.created_at DESC
         LIMIT 30
       `),
+      query(`
+        SELECT
+          COUNT(DISTINCT visitor_id) FILTER (WHERE created_at >= NOW() - INTERVAL '5 minutes')::int AS active_now,
+          COUNT(DISTINCT visitor_id) FILTER (WHERE created_at >= CURRENT_DATE)::int AS today_visitors,
+          COUNT(*) FILTER (WHERE created_at >= CURRENT_DATE)::int AS today_views,
+          COUNT(DISTINCT visitor_id) FILTER (WHERE created_at >= NOW() - ($1::int * INTERVAL '1 day'))::int AS period_visitors,
+          COUNT(DISTINCT session_id) FILTER (WHERE created_at >= NOW() - ($1::int * INTERVAL '1 day'))::int AS period_sessions,
+          COUNT(*) FILTER (WHERE created_at >= NOW() - ($1::int * INTERVAL '1 day'))::int AS period_views,
+          COUNT(DISTINCT visitor_id)::int AS all_time_visitors,
+          COUNT(*)::int AS all_time_views
+        FROM site_visits
+      `, [days]),
+      query(`
+        WITH days_seq AS (
+          SELECT generate_series(
+            CURRENT_DATE - ($1::int - 1),
+            CURRENT_DATE,
+            INTERVAL '1 day'
+          )::date AS day
+        )
+        SELECT
+          d.day::text AS day,
+          COALESCE((SELECT COUNT(DISTINCT v.visitor_id)::int FROM site_visits v WHERE v.created_at::date = d.day), 0) AS unique_visitors,
+          COALESCE((SELECT COUNT(DISTINCT v.session_id)::int FROM site_visits v WHERE v.created_at::date = d.day), 0) AS sessions,
+          COALESCE((SELECT COUNT(*)::int FROM site_visits v WHERE v.created_at::date = d.day), 0) AS page_views
+        FROM days_seq d
+        ORDER BY d.day ASC
+      `, [days]),
+      query(`
+        SELECT
+          source_label AS source,
+          COUNT(DISTINCT visitor_id)::int AS visitors,
+          COUNT(*)::int AS views
+        FROM site_visits
+        WHERE created_at >= NOW() - ($1::int * INTERVAL '1 day')
+        GROUP BY source_label
+        ORDER BY visitors DESC, views DESC
+        LIMIT 8
+      `, [days]),
+      query(`
+        SELECT
+          device_type AS device,
+          COUNT(DISTINCT visitor_id)::int AS visitors,
+          COUNT(*)::int AS views
+        FROM site_visits
+        WHERE created_at >= NOW() - ($1::int * INTERVAL '1 day')
+        GROUP BY device_type
+        ORDER BY visitors DESC, views DESC
+      `, [days]),
+      query(`
+        SELECT
+          v.path,
+          COALESCE(
+            MAX(l.title),
+            CASE
+              WHEN v.path = '/' THEN 'Inicio / Explorar todo'
+              WHEN v.path = '/create' THEN 'Crear publicación'
+              WHEN v.path = '/inbox' THEN 'Chats y mensajes'
+              WHEN v.path = '/saved' THEN 'Guardados'
+              WHEN v.path = '/settings' THEN 'Configuración'
+              WHEN v.path = '/privacidad' THEN 'Política de privacidad'
+              WHEN v.path = '/terminos' THEN 'Términos y condiciones'
+              ELSE v.path
+            END
+          ) AS label,
+          COUNT(DISTINCT v.visitor_id)::int AS visitors,
+          COUNT(*)::int AS views
+        FROM site_visits v
+        LEFT JOIN listings l ON v.path LIKE '/item/%' AND l.id::text = SUBSTRING(v.path FROM 7)
+        WHERE v.created_at >= NOW() - ($1::int * INTERVAL '1 day')
+        GROUP BY v.path
+        ORDER BY views DESC
+        LIMIT 10
+      `, [days]),
     ]);
 
     res.json({
@@ -133,6 +212,22 @@ router.get('/overview', requireAdmin, async (req: AuthRequest, res: Response) =>
         ...usersKpi.rows[0],
         ...listingsKpi.rows[0],
         ...revenueKpi.rows[0],
+      },
+      traffic: {
+        kpis: trafficKpis.rows[0] || {
+          active_now: 0,
+          today_visitors: 0,
+          today_views: 0,
+          period_visitors: 0,
+          period_sessions: 0,
+          period_views: 0,
+          all_time_visitors: 0,
+          all_time_views: 0,
+        },
+        daily_series: trafficDaily.rows,
+        sources: trafficSources.rows,
+        devices: trafficDevices.rows,
+        top_pages: trafficTopPages.rows,
       },
       top_categories: topCategories.rows,
       top_cities: topCities.rows,
