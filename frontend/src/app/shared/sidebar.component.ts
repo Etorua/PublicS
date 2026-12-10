@@ -55,27 +55,29 @@ import { AuthService } from '../core/auth.service';
               <span>Estadísticas</span>
             </a>
 
-            <!-- Menú desplegable Impulsa alcance con submenús -->
-            <div class="submenu-group">
-              <button type="button" class="sb-item submenu-toggle" (click)="boostMenuOpen.set(!boostMenuOpen())">
-                <span class="ico-circle boost-ico"><span class="ms-icon">trending_up</span></span>
-                <span class="sm-label">Impulsa alcance</span>
-                <span class="ms-icon chevron" [class.open]="boostMenuOpen()">expand_more</span>
-              </button>
+            @if (state.boostsEnabled) {
+              <!-- Menú desplegable Impulsa alcance con submenús -->
+              <div class="submenu-group">
+                <button type="button" class="sb-item submenu-toggle" (click)="boostMenuOpen.set(!boostMenuOpen())">
+                  <span class="ico-circle boost-ico"><span class="ms-icon">trending_up</span></span>
+                  <span class="sm-label">Impulsa alcance</span>
+                  <span class="ms-icon chevron" [class.open]="boostMenuOpen()">expand_more</span>
+                </button>
 
-              @if (boostMenuOpen()) {
-                <div class="submenu-list">
-                  <a routerLink="/seller/boosts" routerLinkActive="active" class="sb-subitem">
-                    <span class="ms-icon">auto_awesome</span>
-                    <span>Publicaciones impulsadas</span>
-                  </a>
-                  <a routerLink="/seller/finances" routerLinkActive="active" class="sb-subitem">
-                    <span class="ms-icon">account_balance_wallet</span>
-                    <span>Finanzas</span>
-                  </a>
-                </div>
-              }
-            </div>
+                @if (boostMenuOpen()) {
+                  <div class="submenu-list">
+                    <a routerLink="/seller/boosts" routerLinkActive="active" class="sb-subitem">
+                      <span class="ms-icon">auto_awesome</span>
+                      <span>Publicaciones impulsadas</span>
+                    </a>
+                    <a routerLink="/seller/finances" routerLinkActive="active" class="sb-subitem">
+                      <span class="ms-icon">account_balance_wallet</span>
+                      <span>Finanzas</span>
+                    </a>
+                  </div>
+                }
+              </div>
+            }
 
             @if (auth.user()?.role === 'super_admin') {
               <a routerLink="/admin" routerLinkActive="active" class="sb-item">
@@ -88,6 +90,10 @@ import { AuthService } from '../core/auth.service';
 
         <button class="fb-btn fb-btn-soft create-btn" (click)="goCreate()">
           <span class="ms-icon">add</span> Crear publicación
+        </button>
+
+        <button type="button" class="fb-btn fb-btn-secondary share-sb-btn" (click)="state.shareApp()">
+          <span class="ms-icon">share</span> Compartir PublicStore
         </button>
 
         <hr class="sb-divider" />
@@ -243,7 +249,8 @@ import { AuthService } from '../core/auth.service';
       &:hover { background: var(--fb-surface-hover); color: var(--fb-text); }
       &.active { background: var(--fb-blue-soft); color: var(--fb-blue); }
     }
-    .create-btn { width: calc(100% - 12px); margin: 12px 6px 4px; padding: 10px; font-size: 15px; }
+    .create-btn { width: calc(100% - 12px); margin: 12px 6px 6px; padding: 10px; font-size: 15px; }
+    .share-sb-btn { width: calc(100% - 12px); margin: 2px 6px 4px; padding: 9px; font-size: 13.5px; }
     .guest-cta {
       margin: 12px 6px 4px; padding: 14px; border-radius: 12px;
       background: var(--fb-blue-soft); border: 1px solid rgba(13, 148, 136, 0.22);

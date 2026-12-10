@@ -8,6 +8,23 @@ export interface ToastMessage {
   type: 'info' | 'success' | 'error';
 }
 
+export interface SharePayload {
+  heading?: string;
+  subtitle?: string;
+  title: string;
+  text: string;
+  url: string;
+}
+
+export interface ConfirmDialogOptions {
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  tone?: 'danger' | 'primary';
+  icon?: string;
+}
+
 interface StoredLocation {
   city: string;
   neighborhood?: string;
@@ -62,7 +79,12 @@ export class MarketplaceStateService {
     this.userDataRefreshTick.update((n) => n + 1);
   }
 
-  // Modales globales
+  // Modales globales y visibilidad
+  /** Activar en true cuando haya más usuarios para mostrar opciones de Impulsar y Finanzas */
+  readonly boostsEnabled: boolean = false;
+  mobileNavHidden = signal<boolean>(false);
+  shareTarget = signal<SharePayload | null>(null);
+  confirmDialog = signal<ConfirmDialogOptions | null>(null);
   boostTargetListing = signal<Listing | null>(null);
   locationModalOpen = signal<boolean>(false);
   locationWelcomeOpen = signal<boolean>(false);
@@ -85,6 +107,7 @@ export class MarketplaceStateService {
   // Toasts
   toasts = signal<ToastMessage[]>([]);
   private toastId = 1;
+  private confirmResolver: ((ok: boolean) => void) | null = null;
 
   constructor() {
     this.applyTheme();
@@ -355,11 +378,81 @@ export class MarketplaceStateService {
   }
 
   openBoostModal(listing: Listing) {
+    if (!this.boostsEnabled) return;
     this.boostTargetListing.set(listing);
   }
 
   closeBoostModal() {
     this.boostTargetListing.set(null);
+  }
+
+  askConfirm(opts: ConfirmDialogOptions): Promise<boolean> {
+    if (this.confirmResolver) {
+      this.confirmResolver(false);
+      this.confirmResolver = null;
+    }
+    this.confirmDialog.set(opts);
+    return new Promise<boolean>((resolve) => {
+      this.confirmResolver = resolve;
+    });
+  }
+
+  resolveConfirm(ok: boolean) {
+    this.confirmDialog.set(null);
+    if (this.confirmResolver) {
+      const fn = this.confirmResolver;
+      this.confirmResolver = null;
+      fn(ok);
+    }
+  }
+
+  private publicOrigin(): string {
+    const isNative = Boolean((globalThis as any)?.Capacitor?.isNativePlatform?.());
+    if (isNative) return 'https://publicstore.com.mx';
+    if (typeof window !== 'undefined' && window.location.origin.startsWith('http')) {
+      return window.location.origin;
+    }
+    return 'https://publicstore.com.mx';
+  }
+
+  async openShare(payload: SharePayload) {
+    const isTouchWidth =
+      typeof window !== 'undefined' && window.matchMedia('(max-width: 1024px)').matches;
+    if (isTouchWidth && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: payload.title, text: payload.text, url: payload.url });
+        return;
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    this.shareTarget.set(payload);
+  }
+
+  shareApp() {
+    const origin = this.publicOrigin();
+    this.openShare({
+      heading: 'Compartir PublicStore',
+      subtitle: 'Invita a amigos y conocidos a comprar, vender o anunciar gratis.',
+      title: 'PublicStore · Storeplace',
+      text: 'Compra, vende y anuncia productos, vehículos, propiedades y servicios cerca de ti gratis en PublicStore · Storeplace:',
+      url: `${origin}/`,
+    });
+  }
+
+  shareListing(listing: Listing) {
+    const origin = this.publicOrigin();
+    const priceTxt = listing.is_free || listing.price === 0
+      ? 'Gratis'
+      : `$${Number(listing.price).toLocaleString('es-MX')} ${listing.currency || 'MXN'}`;
+    const cityTxt = listing.city ? ` en ${listing.city}` : '';
+    this.openShare({
+      heading: 'Compartir publicación',
+      subtitle: `${listing.title} · ${priceTxt}`,
+      title: `${listing.title} · PublicStore`,
+      text: `Mira "${listing.title}" (${priceTxt})${cityTxt} en PublicStore:`,
+      url: `${origin}/item/${listing.id}`,
+    });
   }
 
   showToast(text: string, type: 'info' | 'success' | 'error' = 'info') {

@@ -199,6 +199,14 @@ import { PushNotificationsService, PushPrefs } from '../../core/push-notificatio
             <span class="st-pill">Instalar</span>
           </button>
         }
+
+        <button type="button" class="st-row st-clickable" (click)="state.shareApp()">
+          <div class="st-row-text">
+            <strong>Compartir PublicStore</strong>
+            <span>Invita a familiares, amigos o grupos por WhatsApp, Facebook o enlace directo.</span>
+          </div>
+          <span class="st-pill">Compartir</span>
+        </button>
       </section>
 
       <!-- 4. Privacidad y cuenta -->

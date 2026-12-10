@@ -41,6 +41,31 @@
   }
 }
 
+/* Evita zoom automático en iOS Safari / PWA al tocar inputs y evita desfase en Chats móvil */
+@media (max-width: 900px) {
+  input[type="text"],
+  input[type="search"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  input[type="tel"],
+  input:not([type]),
+  textarea,
+  select,
+  .fb-input,
+  .fb-select,
+  .fb-textarea {
+    font-size: 16px !important;
+  }
+}
+
+html.inbox-mobile-lock,
+body.inbox-mobile-lock {
+  overflow: hidden !important;
+  height: 100% !important;
+  overscroll-behavior: none;
+}
+
 html.dark-theme,
 body.dark-theme {
   color-scheme: dark;

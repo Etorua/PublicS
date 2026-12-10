@@ -16,7 +16,12 @@ import { SoldModalComponent, SoldTarget } from '../../shared/sold-modal.componen
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, SoldModalComponent],
   template: `
-    <div class="inbox-shell">
+    <div
+      class="inbox-shell"
+      [class.chat-open]="!!activeConv()"
+      [class.kb-open]="keyboardOpen()"
+      [style.--inbox-vv-height]="viewportHeight() ? viewportHeight() + 'px' : null"
+    >
       @if (!auth.isLoggedIn()) {
         <div class="auth-gate fb-card">
           <span class="ms-icon gate-ico">forum</span>
@@ -427,6 +432,7 @@ import { SoldModalComponent, SoldTarget } from '../../shared/sold-modal.componen
                   <input
                     class="fb-input msg-input"
                     [(ngModel)]="draftText"
+                    (focus)="onComposerFocus()"
                     (ngModelChange)="onTyping()"
                     (keydown.enter)="sendText()"
                     placeholder="Escribe un mensaje cifrado..."
@@ -878,15 +884,28 @@ import { SoldModalComponent, SoldTarget } from '../../shared/sold-modal.componen
     /* Móvil: lista de chats a pantalla completa; al tocar un chat se abre la conversación completa */
     @media (max-width: 900px) {
       .inbox-shell {
-        height: calc(100vh - var(--topbar-height) - 74px - env(safe-area-inset-bottom, 0px));
-        height: calc(100dvh - var(--topbar-height) - 74px - env(safe-area-inset-bottom, 0px));
+        position: fixed;
+        top: var(--topbar-height);
+        left: 0;
+        right: 0;
+        height: calc(var(--inbox-vv-height, 100dvh) - var(--topbar-height) - 62px - env(safe-area-inset-bottom, 0px));
+        overflow: hidden;
+        z-index: 20;
       }
-      .inbox-grid { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr); }
+      .inbox-shell.chat-open,
+      .inbox-shell.kb-open {
+        height: calc(var(--inbox-vv-height, 100dvh) - var(--topbar-height));
+      }
+      .inbox-grid { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr); height: 100%; }
       .conv-col { max-height: none; min-height: 0; border-right: none; border-bottom: none; }
       .chat-col { min-height: 0; }
       .inbox-grid.has-active .conv-col { display: none; }
       .inbox-grid:not(.has-active) .chat-col { display: none; }
 
+      .conv-search {
+        height: 40px;
+        input { font-size: 16px; }
+      }
       .ch-back-btn {
         display: flex; align-items: center; justify-content: center; flex-shrink: 0;
         width: 38px; height: 38px; border-radius: 50%; border: none; cursor: pointer;
@@ -910,9 +929,11 @@ import { SoldModalComponent, SoldTarget } from '../../shared/sold-modal.componen
         flex-wrap: nowrap; padding: 5px 12px; font-size: 11.5px;
         .csb-sep, .csb-text { display: none; }
       }
-      .messages-area { padding: 14px 12px; }
+      .messages-area { padding: 12px 12px; }
       .msg-row { max-width: 86%; }
-      .composer-wrap { padding: 8px 10px 10px; }
+      .composer-wrap { padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+      .inbox-shell.kb-open .composer-wrap { padding-bottom: 8px; }
+      .composer-bar .msg-input { font-size: 16px; min-height: 42px; }
     }
   `]
 })
@@ -935,6 +956,8 @@ export class InboxComponent implements OnInit, OnDestroy {
   reviewRating = signal<number>(5);
   reviewComment = '';
   submittingReview = signal(false);
+  viewportHeight = signal<number | null>(null);
+  keyboardOpen = signal<boolean>(false);
 
   placeQuery = '';
   locatingPlace = signal(false);
@@ -949,6 +972,8 @@ export class InboxComponent implements OnInit, OnDestroy {
   private subs: Subscription[] = [];
   private typingTimeout: any;
   private mapCache = new Map<string, SafeResourceUrl>();
+  private baselineViewportHeight = 0;
+  private cleanupViewportListeners?: () => void;
 
   constructor(
     private api: ApiService,
@@ -973,14 +998,84 @@ export class InboxComponent implements OnInit, OnDestroy {
     this.messages.set([]);
     this.activePanel.set(null);
     this.typingUser.set(null);
+    this.syncMobileViewportState();
     if (this.route.snapshot.queryParamMap.get('conv')) {
       this.router.navigate([], { relativeTo: this.route, queryParams: { conv: null }, queryParamsHandling: 'merge', replaceUrl: true });
     }
   }
 
+  onComposerFocus() {
+    if (!this.isMobile()) return;
+    setTimeout(() => {
+      if (typeof window !== 'undefined' && window.scrollY !== 0) {
+        window.scrollTo(0, 0);
+      }
+      this.syncMobileViewportState();
+      this.scrollToBottom();
+    }, 120);
+  }
+
+  private setupMobileViewportListeners() {
+    if (typeof window === 'undefined' || !this.isMobile()) return;
+    this.baselineViewportHeight = Math.max(
+      window.innerHeight,
+      window.visualViewport?.height || window.innerHeight
+    );
+    document.documentElement.classList.add('inbox-mobile-lock');
+    document.body.classList.add('inbox-mobile-lock');
+
+    const onViewportChange = () => {
+      if (!this.isMobile()) {
+        this.viewportHeight.set(null);
+        this.keyboardOpen.set(false);
+        this.state.mobileNavHidden.set(false);
+        return;
+      }
+      const vv = window.visualViewport;
+      const vh = vv ? vv.height : window.innerHeight;
+      if (vh > this.baselineViewportHeight) {
+        this.baselineViewportHeight = vh;
+      }
+      const isKbOpen = this.baselineViewportHeight - vh > 120;
+      this.viewportHeight.set(Math.round(vh));
+      this.keyboardOpen.set(isKbOpen);
+      this.state.mobileNavHidden.set(!!this.activeConv() || isKbOpen);
+
+      if (vv && (vv.offsetTop !== 0 || window.scrollY !== 0)) {
+        requestAnimationFrame(() => window.scrollTo(0, 0));
+      }
+      if (isKbOpen && this.activeConv()) {
+        this.scrollToBottom();
+      }
+    };
+
+    onViewportChange();
+    window.addEventListener('resize', onViewportChange);
+    window.visualViewport?.addEventListener('resize', onViewportChange);
+    window.visualViewport?.addEventListener('scroll', onViewportChange);
+
+    this.cleanupViewportListeners = () => {
+      window.removeEventListener('resize', onViewportChange);
+      window.visualViewport?.removeEventListener('resize', onViewportChange);
+      window.visualViewport?.removeEventListener('scroll', onViewportChange);
+      document.documentElement.classList.remove('inbox-mobile-lock');
+      document.body.classList.remove('inbox-mobile-lock');
+    };
+  }
+
+  private syncMobileViewportState() {
+    if (typeof window === 'undefined') return;
+    if (!this.isMobile()) {
+      this.state.mobileNavHidden.set(false);
+      return;
+    }
+    this.state.mobileNavHidden.set(!!this.activeConv() || this.keyboardOpen());
+  }
+
   ngOnInit() {
     if (!this.auth.isLoggedIn()) return;
 
+    this.setupMobileViewportListeners();
     this.loadConversations();
 
     this.subs.push(
@@ -1114,6 +1209,7 @@ export class InboxComponent implements OnInit, OnDestroy {
     this.activeConv.set(conv);
     this.activePanel.set(null);
     this.typingUser.set(null);
+    this.syncMobileViewportState();
     this.offerDraft = Math.round((conv.listing_price || 0) * 0.9);
     this.socket.joinConversation(conv.id);
 
@@ -1131,9 +1227,17 @@ export class InboxComponent implements OnInit, OnDestroy {
     });
   }
 
-  deleteConv(event: Event, conv: Conversation) {
+  async deleteConv(event: Event, conv: Conversation) {
     event.stopPropagation();
-    if (!confirm(`¿Eliminar el chat con ${this.counterpartName(conv)} de tu bandeja?`)) return;
+    const ok = await this.state.askConfirm({
+      title: '¿Eliminar esta conversación?',
+      message: `Se quitará el chat con ${this.counterpartName(conv)} de tu bandeja de mensajes.`,
+      confirmLabel: 'Eliminar chat',
+      cancelLabel: 'Cancelar',
+      tone: 'danger',
+      icon: 'delete_forever',
+    });
+    if (!ok) return;
 
     this.api.deleteConversation(conv.id).subscribe({
       next: () => {
@@ -1466,6 +1570,8 @@ export class InboxComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     const curr = this.activeConv();
     if (curr) this.socket.leaveConversation(curr.id);
+    this.state.mobileNavHidden.set(false);
+    this.cleanupViewportListeners?.();
     this.subs.forEach((s) => s.unsubscribe());
     clearTimeout(this.typingTimeout);
   }

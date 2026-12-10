@@ -211,10 +211,16 @@ export class LegalPagesComponent {
     });
   }
 
-  deleteNow() {
-    if (!confirm('¿Estás seguro de eliminar permanentemente tu cuenta de PublicStore? Esta acción no se puede deshacer.')) {
-      return;
-    }
+  async deleteNow() {
+    const ok = await this.state.askConfirm({
+      title: '¿Eliminar permanentemente tu cuenta?',
+      message: 'Se borrarán tus datos, publicaciones y chats de PublicStore. Esta acción no se puede deshacer.',
+      confirmLabel: 'Eliminar cuenta',
+      cancelLabel: 'Cancelar',
+      tone: 'danger',
+      icon: 'person_remove',
+    });
+    if (!ok) return;
     this.deleting.set(true);
     this.auth.deleteMyAccount().subscribe({
       next: (res) => {

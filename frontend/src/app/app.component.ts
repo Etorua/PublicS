@@ -11,6 +11,8 @@ import { LegalModalComponent } from './shared/legal-modal.component';
 import { HelpChatbotComponent } from './shared/help-chatbot.component';
 import { MobileNavComponent } from './shared/mobile-nav.component';
 import { BoostModalComponent } from './features/boost-modal/boost-modal.component';
+import { ShareModalComponent } from './shared/share-modal.component';
+import { ConfirmModalComponent } from './shared/confirm-modal.component';
 import { ApiService } from './core/api.service';
 import { AuthService } from './core/auth.service';
 import { SocketService } from './core/socket.service';
@@ -33,6 +35,8 @@ import { PushNotificationsService } from './core/push-notifications.service';
     HelpChatbotComponent,
     MobileNavComponent,
     BoostModalComponent,
+    ShareModalComponent,
+    ConfirmModalComponent,
   ],
   template: `
     <app-topbar></app-topbar>
@@ -41,7 +45,7 @@ import { PushNotificationsService } from './core/push-notifications.service';
       <app-sidebar></app-sidebar>
     }
 
-    <main class="app-main" [class.with-sidebar]="showSidebar()">
+    <main class="app-main" [class.with-sidebar]="showSidebar()" [class.no-mobile-nav]="state.mobileNavHidden()">
       <router-outlet></router-outlet>
     </main>
 
@@ -51,6 +55,8 @@ import { PushNotificationsService } from './core/push-notifications.service';
     <app-location-modal></app-location-modal>
     <app-legal-modal></app-legal-modal>
     <app-boost-modal></app-boost-modal>
+    <app-share-modal></app-share-modal>
+    <app-confirm-modal></app-confirm-modal>
     <app-help-chatbot></app-help-chatbot>
     <app-mobile-nav></app-mobile-nav>
 
@@ -191,11 +197,13 @@ import { PushNotificationsService } from './core/push-notifications.service';
     }
     .toast-item {
       display: flex; align-items: center; gap: 10px;
-      padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      padding: 12px 16px; border-radius: 12px; font-size: 13.5px; font-weight: 600;
       color: #fff; box-shadow: var(--fb-shadow-lg); animation: slideIn 0.2s ease;
-      background: #1c1e21;
-      &.toast-success { background: #1e7e34; }
-      &.toast-error { background: #c82333; }
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #101b2d;
+      .ms-icon { font-size: 20px; }
+      &.toast-success { background: #0f766e; }
+      &.toast-error { background: #be123c; }
     }
     @keyframes slideIn {
       from { transform: translateY(10px); opacity: 0; }
@@ -250,6 +258,7 @@ import { PushNotificationsService } from './core/push-notifications.service';
     @media (max-width: 1024px) {
       .app-main.with-sidebar { padding-left: 0; }
       .app-main { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
+      .app-main.no-mobile-nav { padding-bottom: 0; }
       .toast-stack { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); right: 12px; left: 12px; max-width: none; }
     }
   `]

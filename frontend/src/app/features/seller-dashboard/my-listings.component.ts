@@ -17,7 +17,7 @@ import { SoldModalComponent, SoldTarget } from '../../shared/sold-modal.componen
       <div class="page-head">
         <div>
           <h1>Tus publicaciones</h1>
-          <p>Administra tus artículos, revisa el estado antifraude con PublicStore Guard y compra alcance.</p>
+          <p>Administra tus artículos, compártelos en redes y revisa el estado antifraude con PublicStore Guard.</p>
         </div>
         <div class="head-actions">
           @if (auth.isLoggedIn() && listings().length > 0) {
@@ -129,10 +129,17 @@ import { SoldModalComponent, SoldTarget } from '../../shared/sold-modal.componen
                       <span class="ms-icon">shield</span>
                     </button>
                   } @else if (item.status === 'active') {
-                    <button class="fb-btn fb-btn-boost" (click)="state.openBoostModal(item)">
-                      <span class="ms-icon">trending_up</span>
-                      {{ item.is_boosted ? 'Ampliar alcance' : 'Impulsar' }}
-                    </button>
+                    @if (state.boostsEnabled) {
+                      <button class="fb-btn fb-btn-boost" (click)="state.openBoostModal(item)">
+                        <span class="ms-icon">trending_up</span>
+                        {{ item.is_boosted ? 'Ampliar alcance' : 'Impulsar' }}
+                      </button>
+                    } @else {
+                      <button type="button" class="fb-btn fb-btn-soft" (click)="shareListing(item)">
+                        <span class="ms-icon">share</span>
+                        Compartir
+                      </button>
+                    }
                     <button class="fb-btn fb-btn-soft" (click)="openSoldModal(item)">
                       Marcar vendido
                     </button>
@@ -465,7 +472,21 @@ export class MyListingsComponent implements OnInit {
     });
   }
 
-  deleteItem(item: Listing) {
+  shareListing(item: Listing) {
+    this.api.trackShare(item.id).subscribe({ error: () => {} });
+    this.state.shareListing(item);
+  }
+
+  async deleteItem(item: Listing) {
+    const ok = await this.state.askConfirm({
+      title: '¿Eliminar publicación?',
+      message: `Se dará de baja "${item.title}" y dejará de aparecer en Storeplace.`,
+      confirmLabel: 'Eliminar',
+      cancelLabel: 'Cancelar',
+      tone: 'danger',
+      icon: 'delete_forever',
+    });
+    if (!ok) return;
     this.api.updateListingStatus(item.id, { status: 'deleted' }).subscribe({
       next: () => {
         this.listings.update((list) => list.filter((l) => l.id !== item.id));

@@ -372,12 +372,14 @@ interface PreviewPhoto {
               </div>
             </div>
 
-            <label class="checkbox-row boost-after-row">
-              <input type="checkbox" [(ngModel)]="boostAfterPublish" />
-              <span>
-                <strong>Impulsar publicación al terminar</strong> (aumenta el alcance de personas desde el primer minuto)
-              </span>
-            </label>
+            @if (state.boostsEnabled) {
+              <label class="checkbox-row boost-after-row">
+                <input type="checkbox" [(ngModel)]="boostAfterPublish" />
+                <span>
+                  <strong>Impulsar publicación al terminar</strong> (aumenta el alcance de personas desde el primer minuto)
+                </span>
+              </label>
+            }
           </div>
         </div>
 
@@ -969,7 +971,7 @@ export class CreateListingComponent {
           return;
         }
         this.state.showToast('¡PublicStore Guard aprobó tu publicación! Ya es visible en Storeplace.', 'success');
-        if (this.boostAfterPublish) {
+        if (this.boostAfterPublish && this.state.boostsEnabled) {
           this.state.openBoostModal(res.listing);
           this.router.navigateByUrl('/seller/listings');
         } else {

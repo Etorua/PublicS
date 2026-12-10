@@ -260,20 +260,26 @@ import { Listing } from '../../core/models';
         </div>
       }
 
-      <!-- Banner sutil de crecimiento mientras crece el inventario local -->
-      @if (!savedOnly() && !loading() && listings().length < 8) {
-        <section class="publish-cta-banner fb-card" aria-label="Publicar gratis">
+      <!-- Banner de crecimiento: Publicar gratis y Compartir PublicStore -->
+      @if (!savedOnly() && !loading()) {
+        <section class="publish-cta-banner fb-card" aria-label="Publicar gratis y compartir">
           <div class="pcb-left">
             <span class="pcb-ico" aria-hidden="true"><span class="ms-icon">campaign</span></span>
             <div>
               <h2>Publica gratis en {{ state.city() }}</h2>
-              <p>Vende artículos, vehículos, propiedades u ofrece tus servicios sin comisiones por venta.</p>
+              <p>Vende artículos, vehículos, propiedades u ofrece tus servicios sin comisiones. ¡Comparte para que más gente compre y venda!</p>
             </div>
           </div>
-          <button type="button" class="fb-btn fb-btn-primary" (click)="goPublish()">
-            <span class="ms-icon" aria-hidden="true">add_circle</span>
-            Publicar gratis
-          </button>
+          <div class="pcb-actions">
+            <button type="button" class="fb-btn fb-btn-secondary" (click)="state.shareApp()">
+              <span class="ms-icon" aria-hidden="true">share</span>
+              Compartir
+            </button>
+            <button type="button" class="fb-btn fb-btn-primary" (click)="goPublish()">
+              <span class="ms-icon" aria-hidden="true">add_circle</span>
+              Publicar gratis
+            </button>
+          </div>
         </section>
       }
 
@@ -346,6 +352,7 @@ import { Listing } from '../../core/models';
       }
       h2 { margin: 0 0 2px; font-size: 15.5px; font-weight: 800; color: var(--fb-text); }
       p { margin: 0; font-size: 13px; color: var(--fb-text-secondary); }
+      .pcb-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     }
     .feed-legal-footer {
       margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--fb-border);

@@ -86,8 +86,20 @@ import { NotificationItem } from '../core/models';
         }
       </div>
 
-      <!-- Derecha: Instalar App + Ubicación móvil + Perfil -->
+      <!-- Derecha: Compartir + Instalar App + Ubicación móvil + Perfil -->
       <div class="topbar-right">
+        <button
+          type="button"
+          class="share-app-btn"
+          [class.hide-narrow-mobile]="pwa.showInstallButton()"
+          (click)="state.shareApp()"
+          title="Compartir PublicStore con amigos"
+          aria-label="Compartir PublicStore"
+        >
+          <span class="ms-icon" aria-hidden="true">share</span>
+          <span class="sa-full">Compartir</span>
+        </button>
+
         @if (pwa.showInstallButton()) {
           <button
             type="button"
@@ -161,10 +173,12 @@ import { NotificationItem } from '../core/models';
                     <span>Editar datos generales</span>
                   </div>
                 </button>
-                <div class="pm-wallet">
-                  <span>Balance:</span>
-                  <strong>\${{ auth.user()?.wallet_balance | number:'1.0-2' }} MXN</strong>
-                </div>
+                @if (state.boostsEnabled || (auth.user()?.wallet_balance || 0) > 0) {
+                  <div class="pm-wallet">
+                    <span>Balance:</span>
+                    <strong>\${{ auth.user()?.wallet_balance | number:'1.0-2' }} MXN</strong>
+                  </div>
+                }
 
                 <button type="button" class="pm-item pm-between" (click)="openNotificationsFromProfile($event)">
                   <span class="pm-left">
@@ -174,6 +188,10 @@ import { NotificationItem } from '../core/models';
                   @if (state.unreadNotificationsCount() > 0) {
                     <span class="pm-pill">{{ state.unreadNotificationsCount() > 99 ? '99+' : state.unreadNotificationsCount() }}</span>
                   }
+                </button>
+
+                <button type="button" class="pm-item" (click)="openShareApp($event)">
+                  <span class="ms-icon" aria-hidden="true">share</span> Compartir PublicStore
                 </button>
 
                 <button type="button" class="pm-item" (click)="openSettings($event)">
@@ -672,6 +690,15 @@ import { NotificationItem } from '../core/models';
       p { margin: 0 0 16px; font-size: 13.5px; color: var(--fb-text-secondary); line-height: 1.45; }
       .del-foot { display: flex; justify-content: flex-end; gap: 8px; }
     }
+    .share-app-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 36px; padding: 0 11px; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--fb-border);
+      background: var(--fb-bg); color: var(--fb-text);
+      font-size: 12.5px; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+      .ms-icon { font-size: 17px; color: var(--fb-blue); }
+      &:hover { background: var(--fb-blue-soft); border-color: rgba(15, 118, 110, 0.35); color: var(--fb-blue); }
+    }
     .install-app-btn {
       display: inline-flex; align-items: center; gap: 5px;
       height: 36px; padding: 0 11px; border-radius: 999px; cursor: pointer;
@@ -683,6 +710,11 @@ import { NotificationItem } from '../core/models';
       &:hover { background: var(--fb-blue); color: #fff; }
     }
     @media (max-width: 720px) {
+      .share-app-btn {
+        height: 32px; width: 32px; padding: 0; justify-content: center;
+        .sa-full { display: none; }
+      }
+      .share-app-btn.hide-narrow-mobile { display: none; }
       .install-app-btn {
         height: 32px; padding: 0 8px; font-size: 11.5px;
         .ia-full { display: none; }
@@ -996,6 +1028,13 @@ export class TopbarComponent implements OnDestroy {
     this.state.notifications.set([]);
     this.state.showToast('Has cerrado sesión.', 'info');
     this.router.navigateByUrl('/');
+  }
+
+  openShareApp(event: MouseEvent) {
+    event.stopPropagation();
+    this.profileOpen.set(false);
+    this.notifOpen.set(false);
+    this.state.shareApp();
   }
 
   ngOnDestroy() {

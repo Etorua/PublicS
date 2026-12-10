@@ -14,7 +14,8 @@ import { NotificationItem } from '../core/models';
   imports: [CommonModule, RouterLink, RouterLinkActive],
   template: `
     <!-- Barra inferior nativa para móviles (Android & iOS con soporte safe-area) -->
-    <nav class="mobile-tabbar" [class.guest-mode]="!auth.isLoggedIn()" aria-label="Navegación móvil">
+    @if (!state.mobileNavHidden()) {
+      <nav class="mobile-tabbar" [class.guest-mode]="!auth.isLoggedIn()" aria-label="Navegación móvil">
       <a
         routerLink="/"
         routerLinkActive="active"
@@ -80,7 +81,8 @@ import { NotificationItem } from '../core/models';
           <span>Entrar</span>
         </button>
       }
-    </nav>
+      </nav>
+    }
 
     <!-- Hoja deslizable inferior: Menú -->
     @if (auth.isLoggedIn() && activeSheet() === 'menu') {
@@ -109,14 +111,25 @@ import { NotificationItem } from '../core/models';
               <span class="ms-icon">analytics</span>
               <span>Estadísticas</span>
             </button>
-            <button type="button" class="sg-tile" (click)="navTo('/seller/boosts')">
-              <span class="ms-icon">trending_up</span>
-              <span>Impulsadas</span>
-            </button>
-            <button type="button" class="sg-tile" (click)="navTo('/seller/finances')">
-              <span class="ms-icon">account_balance_wallet</span>
-              <span>Finanzas</span>
-            </button>
+            @if (state.boostsEnabled) {
+              <button type="button" class="sg-tile" (click)="navTo('/seller/boosts')">
+                <span class="ms-icon">trending_up</span>
+                <span>Impulsadas</span>
+              </button>
+              <button type="button" class="sg-tile" (click)="navTo('/seller/finances')">
+                <span class="ms-icon">account_balance_wallet</span>
+                <span>Finanzas</span>
+              </button>
+            } @else {
+              <button type="button" class="sg-tile" (click)="navTo('/create')">
+                <span class="ms-icon">add_circle</span>
+                <span>Publicar gratis</span>
+              </button>
+              <button type="button" class="sg-tile" (click)="shareAppFromSheet()">
+                <span class="ms-icon">share</span>
+                <span>Compartir</span>
+              </button>
+            }
           </div>
 
           @if (auth.user()?.role === 'super_admin') {
@@ -197,10 +210,12 @@ import { NotificationItem } from '../core/models';
             </div>
           </button>
 
-          <div class="profile-wallet">
-            <span>Balance:</span>
-            <strong>\${{ auth.user()?.wallet_balance | number:'1.0-2' }} MXN</strong>
-          </div>
+          @if (state.boostsEnabled || (auth.user()?.wallet_balance || 0) > 0) {
+            <div class="profile-wallet">
+              <span>Balance:</span>
+              <strong>\${{ auth.user()?.wallet_balance | number:'1.0-2' }} MXN</strong>
+            </div>
+          }
 
           <div class="sheet-list">
             <button type="button" class="sheet-row row-between" (click)="openNotifications()">
@@ -213,6 +228,14 @@ import { NotificationItem } from '../core/models';
               } @else {
                 <span class="ms-icon row-chevron">chevron_right</span>
               }
+            </button>
+
+            <button type="button" class="sheet-row row-between" (click)="shareAppFromSheet()">
+              <span class="sheet-row-left">
+                <span class="ms-icon" aria-hidden="true">share</span>
+                <span>Compartir PublicStore</span>
+              </span>
+              <span class="ms-icon row-chevron" aria-hidden="true">chevron_right</span>
             </button>
 
             <button type="button" class="sheet-row row-between" (click)="navTo('/settings')">
@@ -668,6 +691,11 @@ export class MobileNavComponent {
   openEditProfile() {
     this.closeSheet();
     this.auth.openProfileModal();
+  }
+
+  shareAppFromSheet() {
+    this.closeSheet();
+    this.state.shareApp();
   }
 
   openNotifications() {

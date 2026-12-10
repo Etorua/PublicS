@@ -112,9 +112,15 @@ import { CONDITION_LABELS, Listing, STATUS_LABELS } from '../../core/models';
               <!-- Acciones principales (consolidadas sin duplicar el formulario de mensaje) -->
               <div class="action-bar">
                 @if (isOwnListing()) {
-                  <button type="button" class="fb-btn fb-btn-boost flex-1" (click)="state.openBoostModal(item)">
-                    <span class="ms-icon" aria-hidden="true">rocket_launch</span> Impulsar publicación
-                  </button>
+                  @if (state.boostsEnabled) {
+                    <button type="button" class="fb-btn fb-btn-boost flex-1" (click)="state.openBoostModal(item)">
+                      <span class="ms-icon" aria-hidden="true">rocket_launch</span> Impulsar publicación
+                    </button>
+                  } @else {
+                    <button type="button" class="fb-btn fb-btn-primary flex-1" (click)="shareItem()">
+                      <span class="ms-icon" aria-hidden="true">share</span> Compartir publicación
+                    </button>
+                  }
                   <a routerLink="/seller/listings" class="fb-btn fb-btn-secondary">
                     <span class="ms-icon" aria-hidden="true">edit</span> Administrar
                   </a>
@@ -138,7 +144,7 @@ import { CONDITION_LABELS, Listing, STATUS_LABELS } from '../../core/models';
                     <span>Compartir</span>
                   </button>
                 }
-                @if (isOwnListing()) {
+                @if (isOwnListing() && state.boostsEnabled) {
                   <button
                     type="button"
                     class="fb-btn fb-btn-secondary"
@@ -890,9 +896,8 @@ export class ListingDetailComponent implements OnInit, OnDestroy {
   shareItem() {
     const item = this.listing();
     if (!item) return;
-    this.api.trackShare(item.id).subscribe();
-    navigator.clipboard?.writeText(window.location.href).catch(() => {});
-    this.state.showToast('Enlace copiado al portapapeles.', 'success');
+    this.api.trackShare(item.id).subscribe({ error: () => {} });
+    this.state.shareListing(item);
   }
 
   submitReview() {

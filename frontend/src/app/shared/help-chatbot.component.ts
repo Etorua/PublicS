@@ -17,6 +17,7 @@ interface BotAction {
     | 'open_location'
     | 'open_legal'
     | 'toggle_theme'
+    | 'share_app'
     | 'show_summary'
     | 'manage_listings'
     | 'manage_campaigns'
@@ -297,7 +298,7 @@ export class HelpChatbotComponent implements OnDestroy {
         'Mis publicaciones',
         'Editar mi perfil',
         'Cambiar tema',
-        'Mi balance y finanzas',
+        this.state.boostsEnabled ? 'Mi balance y finanzas' : 'Compartir PublicStore',
         'Seguridad y aviso legal',
       ];
     }
@@ -561,6 +562,15 @@ export class HelpChatbotComponent implements OnDestroy {
       return;
     }
 
+    // 10b. Compartir PublicStore
+    if (/(compart|invit|whatsapp|recomendar)/.test(q)) {
+      this.pushBot(
+        'Puedes compartir PublicStore o cualquiera de tus publicaciones en WhatsApp, Facebook o copiando el enlace directo.',
+        [{ label: 'Compartir PublicStore ahora', command: 'share_app', kind: 'primary' }]
+      );
+      return;
+    }
+
     // 11. Impulsar (solo cuando el usuario lo pregunta expresamente)
     if (/(impulsar|alcance|promocion|planes|boost)/.test(q)) {
       this.pushBot(
@@ -779,6 +789,11 @@ export class HelpChatbotComponent implements OnDestroy {
     if (act.command === 'toggle_theme') {
       this.state.toggleDarkMode();
       this.pushBot(`Tema cambiado a ${this.state.darkMode() ? 'Modo oscuro' : 'Modo claro'}.`);
+      return;
+    }
+    if (act.command === 'share_app') {
+      this.state.shareApp();
+      this.open.set(false);
       return;
     }
     if (act.command === 'show_summary') {
